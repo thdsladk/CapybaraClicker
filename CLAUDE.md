@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-이 파일은 이 저장소에서 작업하는 Claude Code에게 프로젝트 규칙을 알려 준다.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+이 파일은 이 저장소에서 작업하는 Claude Code에게 프로젝트 규칙을 알려 준다. Codex·Antigravity는 AGENTS.md를 거쳐 이 파일을 읽으므로, 규칙은 이 파일에만 더한다.
 
 ## 게임
 
@@ -64,11 +66,28 @@ Unity에서 더 지키는 것:
 - Awake, Update 같은 Unity 메서드에도 private을 적는다.
 - 코드에 한국어 주석을 단다. 클래스 위에 무엇을 하는 클래스인지 한 줄, 메서드 안에는 단계마다 한 줄을 적는다.
 
+## 명령
+
+모두 프로젝트 루트에서 실행한다. Unity 명령은 GameScene을 연 에디터가 켜져 있어야 한다.
+
+| 하는 일 | 명령 |
+| --- | --- |
+| 코드 규칙 검사 (pre-commit과 같음) | `dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn` |
+| 서식·이름 위반 자동 수정 | `dotnet format Tools/Lint/Lint.csproj --severity warn` |
+| 에디터 연결 상태 (`ready`면 정상) | `unity status` |
+| 다시 컴파일하고 오류 보기 | `unity recompile` |
+| Console 기록 읽기 | `unity command console get` |
+| 테스트 실행 (아직 테스트 없음) | `unity test --mode EditMode` · 하나만: `--filter <이름>` |
+| 새로 받은 저장소에 훅 연결 | `dotnet tool restore` 다음 `dotnet husky install` |
+
+Claude Code에서는 같은 일을 unity-editor-mcp 도구(console get, script recompile)로 한다. 둘 다 에디터 안의 Pipeline 패키지(com.unity.pipeline)로 연결된다.
+
 ## 검사
 
-- 커밋할 때 Git 훅(Husky.Net)이 검사한다. pre-commit은 `dotnet format Tools/Lint/Lint.csproj --verify-no-changes --severity warn`으로 Assets/01_Script의 C# 코드를 .editorconfig 기준으로 검사하고, commit-msg는 `type: 설명` 형식(Conventional Commits)을 검사한다.
-- 커밋 type: feat, fix, refactor, asset, docs, test, chore (그 밖에 build, ci, perf, revert, style 허용).
-- 저장소를 새로 받으면 `dotnet tool restore`와 `dotnet husky install`을 한 번 실행한다.
+- 커밋할 때 Git 훅(Husky.Net, .husky/)이 검사한다. 훅은 .gitattributes에 따라 LF 줄바꿈을 유지한다.
+- pre-commit은 위의 코드 규칙 검사를 돌린다. 검사 기준은 .editorconfig이고, 대상은 Tools/Lint/Lint.csproj가 묶는 Assets/01_Script/**/*.cs뿐이다. Unity가 만드는 *.csproj는 쓰지 않는다.
+- commit-msg는 `type: 설명` 형식(Conventional Commits)을 검사한다. type: feat, fix, refactor, asset, docs, test, chore (그 밖에 build, ci, perf, revert, style 허용).
+- 훅은 형식만 본다. 컴파일 오류는 Unity Console로 따로 확인한다.
 
 ## 작업 방식
 

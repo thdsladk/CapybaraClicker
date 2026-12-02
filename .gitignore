@@ -105,6 +105,20 @@ InitTestScene*.unity*
 # macOS
 .DS_Store
 
+# Windows
+Thumbs.db
+desktop.ini
+
+# VS Code
+.vscode/
+
+# Claude Code 개인 설정 (팀과 공유하는 CLAUDE.md, .claude/settings.json은 추적한다)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# unity test가 만드는 결과 보고서
+/test-results*.xml
+
 # 커밋 검사 프로젝트
 !Tools/Lint/Lint.csproj
 Tools/Lint/bin/
