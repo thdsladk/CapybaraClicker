@@ -96,3 +96,4 @@ Claude Code에서는 같은 일을 unity-editor-mcp 도구(console get, script r
 
 - 요청받은 범위 밖의 파일을 고치지 않는다.
 - 코드를 고친 뒤에는 Console에 컴파일 오류가 없는지 확인한다. unity-editor-mcp(Unity CLI)로 Console을 읽고 다시 컴파일해 확인한다.
+- 작업 브랜치를 따로 만들지 않는다. main에서 바로 작업하고, 커밋과 푸시도 main에 한다. 커밋·푸시는 요청받았을 때만 한다.
