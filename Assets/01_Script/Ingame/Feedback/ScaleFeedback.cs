@@ -12,7 +12,7 @@ public class ScaleFeedback : MonoBehaviour, IFeedback
 
 
 
-    public void Play()
+    public void Play(ClickInfo clickInfo)
     {
         // 1. Punch 
 
