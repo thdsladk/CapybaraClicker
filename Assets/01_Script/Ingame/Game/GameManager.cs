@@ -8,8 +8,8 @@ public class GameManager : SingletonBehaviour<GameManager>
     [SerializeField] private double _clickPower = 1;
     [SerializeField] private double _autoPower = 1;
 
-    private double _gold;
-    private double _gem;
+    private double _gold = 0.0;
+    private double _gem = 0.0;
 
     // 재화가 바뀌면 바뀐 재화의 종류와 바뀐 뒤의 값을 알린다.
     public event Action<CurrencyType, double> OnCurrencyChanged;
