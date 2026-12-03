@@ -1,0 +1,38 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// 화면 누름을 받아 누른 자리의 카피바라를 때리는 클래스
+public class Clicker : MonoBehaviour
+{
+    private void Update()
+    {
+        // 이번 프레임에 누름이 끝나지 않았으면 넘긴다.
+        Pointer pointer = Pointer.current;
+        if (pointer == null || !pointer.press.wasReleasedThisFrame)
+        {
+            return;
+        }
+
+        // 누른 화면 좌표로 클릭을 처리한다.
+        HandleClick(pointer.position.ReadValue());
+    }
+
+    private void HandleClick(Vector2 screenPosition)
+    {
+        // 화면 좌표를 월드 좌표로 바꾼다.
+        Vector2 worldPosition = Camera.main.ScreenToWorldPoint(screenPosition);
+
+        // 그 자리에 있는 콜라이더를 찾는다.
+        Collider2D hitCollider = Physics2D.OverlapPoint(worldPosition);
+        if (hitCollider == null)
+        {
+            return;
+        }
+
+        // Capybara가 붙어 있으면 클릭 파워만큼 때린다.
+        if (hitCollider.TryGetComponent(out Capybara capybara))
+        {
+            capybara.Hit(GameManager.Instance.ClickPower);
+        }
+    }
+}
