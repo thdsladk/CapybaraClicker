@@ -30,8 +30,8 @@ public class UI_Currency : MonoBehaviour
 
     public void Refresh()
     {
-        // 골드와 젬을 천 단위 쉼표 형식으로 모두 표시한다.
-        _goldText.text = GameManager.Instance.Gold.ToString("N0");
+        // 골드는 단위를 붙여 줄여 적고, 젬은 천 단위 쉼표 형식으로 표시한다.
+        _goldText.text = GameManager.Instance.Gold.ToFormattedString();
         _gemText.text = GameManager.Instance.Gem.ToString("N0");
     }
 
@@ -41,7 +41,7 @@ public class UI_Currency : MonoBehaviour
         switch (type)
         {
             case CurrencyType.Gold:
-                _goldText.text = amount.ToString("N0");
+                _goldText.text = amount.ToFormattedString();
                 break;
             case CurrencyType.Gem:
                 _gemText.text = amount.ToString("N0");
