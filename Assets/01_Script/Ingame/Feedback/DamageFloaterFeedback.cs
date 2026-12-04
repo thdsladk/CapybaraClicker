@@ -1,3 +1,4 @@
+using Lean.Pool;
 using UnityEngine;
 
 // 맞은 자리에서 조금 비껴난 곳에 대미지 숫자(DamageFloater)를 띄우는 피드백.
@@ -23,8 +24,8 @@ public class DamageFloaterFeedback : MonoBehaviour, IFeedback
         Vector2 offset = new Vector2(Random.Range(-_offsetX, _offsetX), Random.Range(-_offsetY, _offsetY));
         ClickInfo floaterInfo = new ClickInfo(clickInfo.Damage, clickInfo.HitPosition + offset, clickInfo.ClickType);
 
-        // 대미지 숫자를 만들어 띄운다. 연출이 끝나면 DamageFloater가 스스로 지운다.
-        DamageFloater floater = Instantiate(_damageFloaterPrefab);
+        // 풀에서 대미지 숫자를 꺼내 띄운다. 연출이 끝나면 DamageFloater가 스스로 풀에 돌려준다.
+        DamageFloater floater = LeanPool.Spawn(_damageFloaterPrefab);
         floater.Show(floaterInfo);
     }
 }

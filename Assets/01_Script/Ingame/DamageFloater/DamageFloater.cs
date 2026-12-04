@@ -1,4 +1,5 @@
 using DG.Tweening;
+using Lean.Pool;
 using TMPro;
 using UnityEngine;
 
@@ -33,7 +34,7 @@ public class DamageFloater : MonoBehaviour
         transform.position = new Vector3(clickInfo.HitPosition.x, clickInfo.HitPosition.y, transform.position.z);
         _damageText.text = "+" + clickInfo.Damage.ToFormattedString();
 
-        // 손 클릭과 오리 공격에 맞는 색과 목표 크기를 고른다.
+        // 손 클릭과 오리 공격에 맞는 색과 목표 크기를 고른다. 색을 새로 넣으면 지난번에 흐려진 알파도 되돌아온다.
         bool isManual = clickInfo.ClickType == ClickType.Manual;
         _damageText.color = isManual ? _manualColor : _autoColor;
         float targetScale = isManual ? _manualScale : _autoScale;
@@ -48,13 +49,13 @@ public class DamageFloater : MonoBehaviour
         _sequence.Insert(0f, transform.DOMoveY(transform.position.y + _riseDistance, _riseDuration));
         _sequence.Insert(_fadeStartTime, DOTween.To(() => _damageText.alpha, alpha => _damageText.alpha = alpha, 0f, _riseDuration - _fadeStartTime));
 
-        // 연출이 끝나면 오브젝트를 지운다.
-        _sequence.OnComplete(() => Destroy(gameObject));
+        // 연출이 끝나면 풀에 돌려준다.
+        _sequence.OnComplete(() => LeanPool.Despawn(this));
     }
 
-    private void OnDestroy()
+    private void OnDisable()
     {
-        // 연출이 끝나기 전에 사라지면 남은 Tween을 끊는다.
+        // 연출이 끝나기 전에 꺼지면(풀 반납·씬 종료) 남은 Tween을 끊는다.
         _sequence?.Kill();
     }
 }
