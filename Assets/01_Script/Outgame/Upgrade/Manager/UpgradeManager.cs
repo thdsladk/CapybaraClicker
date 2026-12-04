@@ -1,14 +1,72 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class UpgradeManager : MonoBehaviour
+// 업그레이드의 창구가 되는 싱글톤. 테이블의 줄마다 Upgrade를 만들고, 레벨이 오르면 OnUpgradeChanged로 알린다.
+public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 {
-    private void Start()
-    {
+    [SerializeField] private UpgradeSpecTableSO _specTable;
 
+    private readonly Dictionary<UpgradeType, Upgrade> _upgrades = new Dictionary<UpgradeType, Upgrade>();
+
+    // 레벨이 바뀐 업그레이드를 알린다.
+    public event Action<Upgrade> OnUpgradeChanged;
+
+    protected override void OnAwake()
+    {
+        // 테이블이 연결되지 않았으면 만들 수 없다.
+        if (_specTable == null)
+        {
+            throw new InvalidOperationException("UpgradeSpecTableSO가 연결되지 않았습니다.");
+        }
+
+        // 테이블의 줄마다 레벨 0의 Upgrade를 만들고, 겹친 종류를 모은다.
+        List<UpgradeType> duplicated = new List<UpgradeType>();
+        foreach (UpgradeSpec spec in _specTable.Specs)
+        {
+            if (_upgrades.ContainsKey(spec.Type))
+            {
+                duplicated.Add(spec.Type);
+                continue;
+            }
+
+            _upgrades.Add(spec.Type, new Upgrade(spec));
+        }
+
+        // 테이블에 없는 종류를 모은다.
+        List<UpgradeType> missing = new List<UpgradeType>();
+        foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
+        {
+            if (!_upgrades.ContainsKey(type))
+            {
+                missing.Add(type);
+            }
+        }
+
+        // 다섯 종류가 한 번씩 있지 않으면 무엇이 빠졌거나 겹쳤는지 알린다.
+        if (duplicated.Count > 0 || missing.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"UpgradeSpecTable에 업그레이드 종류가 한 번씩 있어야 합니다. 빠짐: [{string.Join(", ", missing)}], 겹침: [{string.Join(", ", duplicated)}]");
+        }
     }
 
-    private void Update()
+    public Upgrade Get(UpgradeType type)
     {
+        return _upgrades[type];
+    }
 
+    public bool TryLevelUp(UpgradeType type)
+    {
+        // 최대 레벨이면 올리지 않고 실패로 돌려준다.
+        Upgrade upgrade = Get(type);
+        if (!upgrade.TryLevelUp())
+        {
+            return false;
+        }
+
+        // 레벨이 올랐다고 구독자에게 알린다.
+        OnUpgradeChanged?.Invoke(upgrade);
+        return true;
     }
 }
