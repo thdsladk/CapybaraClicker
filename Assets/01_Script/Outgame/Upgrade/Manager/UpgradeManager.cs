@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 업그레이드의 창구가 되는 싱글톤. 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 레벨이 오르면 저장한 뒤 OnUpgradeChanged로 알린다.
+// 업그레이드의 창구가 되는 싱글톤. 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 레벨이 오르면 저장한 뒤 OnUpgradeChanged로 알린다. 업그레이드 효과로 클릭 파워와 자동 파워를 계산한다.
 public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 {
     [SerializeField] private UpgradeSpecTableSO _specTable;
@@ -12,6 +12,18 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     // 레벨이 바뀐 업그레이드를 알린다.
     public event Action<Upgrade> OnUpgradeChanged;
+
+    // 손으로 때리는 힘. 귤 간식은 더하고, 온천 힐링과 황금 카피바라는 퍼센트로 곱한다.
+    public double ClickPower =>
+        (1 + Get(UpgradeType.ClickFlat).Effect)
+        * (1 + Get(UpgradeType.ClickPercent).Effect / 100)
+        * (1 + Get(UpgradeType.AllPercent).Effect / 100);
+
+    // 오리가 때리는 힘. 오리 친구는 더하고, 카피바라 모자와 황금 카피바라는 퍼센트로 곱한다.
+    public double AutoPower =>
+        (1 + Get(UpgradeType.AutoFlat).Effect)
+        * (1 + Get(UpgradeType.AutoPercent).Effect / 100)
+        * (1 + Get(UpgradeType.AllPercent).Effect / 100);
 
     protected override void OnAwake()
     {
