@@ -42,7 +42,7 @@ public class UI_UpgradeItem : MonoBehaviour
         UpgradeManager.Instance.OnUpgradeChanged -= HandleUpgradeChanged;
     }
 
-    private void HandleUpgradeChanged(Upgrade upgrade)
+    private void HandleUpgradeChanged(IReadOnlyUpgrade upgrade)
     {
         // 이 줄의 업그레이드가 아니면 넘긴다.
         if (upgrade.Type != _type) return;
@@ -54,7 +54,7 @@ public class UI_UpgradeItem : MonoBehaviour
     private void HandleCurrencyChanged(Currency currency)
     {
         // 이 업그레이드의 비용 재화가 아니면 넘긴다.
-        Upgrade upgrade = UpgradeManager.Instance.Get(_type);
+        var upgrade = UpgradeManager.Instance.Get(_type);
         if (currency.Type != upgrade.Spec.CostCurrencyType) return;
 
         // 잔액이 바뀌었으니 살 수 있는지 다시 그린다.
@@ -67,10 +67,9 @@ public class UI_UpgradeItem : MonoBehaviour
         Debug.Log("구매버튼 클릭!");
 
         _purchaseUpgradeUseCase.Execute(_type);
-
     }
 
-    private void Refresh(Upgrade upgrade)
+    private void Refresh(IReadOnlyUpgrade upgrade)
     {
         // 레벨은 "Lv.3", 이름은 기획 값의 이름으로 적는다.
         _levelText.text = "Lv." + upgrade.Level;

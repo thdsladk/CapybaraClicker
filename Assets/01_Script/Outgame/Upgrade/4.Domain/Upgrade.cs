@@ -1,7 +1,7 @@
 using System;
 
 // 업그레이드 하나의 기획 값(UpgradeSpec)과 지금 레벨을 함께 들고 있는 엔티티. 종류(Type)로 서로를 구별한다.
-public class Upgrade : IEquatable<Upgrade>
+public class Upgrade : IReadOnlyUpgrade, IEquatable<Upgrade>
 {
     private readonly UpgradeSpec _spec;
 

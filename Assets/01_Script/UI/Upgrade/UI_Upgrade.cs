@@ -33,7 +33,7 @@ public class UI_Upgrade : MonoBehaviour
         UpgradeManager.Instance.OnUpgradeChanged -= HandleUpgradeChanged;
     }
 
-    private void HandleUpgradeChanged(Upgrade upgrade)
+    private void HandleUpgradeChanged(IReadOnlyUpgrade upgrade)
     {
         // 이 줄의 업그레이드가 아니면 넘긴다.
         if (upgrade.Type != _upgradeType)
@@ -45,7 +45,7 @@ public class UI_Upgrade : MonoBehaviour
         Refresh(upgrade);
     }
 
-    private void Refresh(Upgrade upgrade)
+    private void Refresh(IReadOnlyUpgrade upgrade)
     {
         // 레벨과 이름을 적는다.
         _levelText.text = "Lv." + upgrade.Level;
