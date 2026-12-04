@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 업그레이드 5종의 기획 값을 모아 둔 표. Assets/07_Data의 UpgradeTable 에셋으로 쓴다.
-[CreateAssetMenu(fileName = "UpgradeTable", menuName = "CapybaraClicker/Upgrade Table")]
-public class UpgradeTable : ScriptableObject
+// 업그레이드 다섯 종의 기획 값(UpgradeSpec) 목록을 담는 테이블 에셋. Inspector에서 채우고 코드에서는 읽기만 한다.
+[CreateAssetMenu(fileName = "UpgradeSpecTable", menuName = "CapybaraClicker/Upgrade Spec Table")]
+public class UpgradeSpecTableSO : ScriptableObject
 {
     [SerializeField] private List<UpgradeSpec> _specs = new List<UpgradeSpec>();
 
