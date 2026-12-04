@@ -13,7 +13,7 @@ paths:
 | Core/Singleton | SingletonBehaviour<T> | 씬에 하나만 두는 매니저의 부모. 초기화는 Awake 대신 OnAwake를 재정의한다. |
 | Core/Number | NumberExtension | double을 1.50K, 2.30M처럼 줄여 적는 ToFormattedString |
 | Ingame/Game | GameManager | ClickPower·AutoPower를 가진 싱글톤 |
-| Outgame/Currency | CurrencyManager, CurrencyType | 골드·젬 잔액을 가진 싱글톤. Add·TrySpend로 바꾸고 Get으로 읽는다. 잔액이 바뀌면 OnCurrencyChanged로 알린다. |
+| Outgame/Currency | Currency, CurrencyManager, CurrencyType | Currency는 종류와 금액을 묶은 값 객체다. CurrencyManager는 골드·젬 잔액(Currency)을 가진 싱글톤으로, Add·TrySpend로 바꾸고 Get으로 읽는다. 잔액이 바뀌면 OnCurrencyChanged(Currency)로 알린다. |
 | Ingame/Click | Clicker, AutoClicker, ClickInfo | 누름과 오리 공격을 받아 Capybara.Hit을 부른다. ClickInfo는 대미지·맞은 자리·ClickType(Manual, Auto)을 묶은 readonly struct다. |
 | Ingame/Capybara | Capybara | 맞으면 골드를 더하고 FeedbackContainer로 연출을 재생한다. |
 | Ingame/Feedback | IFeedback, FeedbackContainer, *Feedback | 맞는 순간의 연출. 하나에 한 클래스다. |
@@ -24,7 +24,7 @@ paths:
 
 1. 손: Clicker가 Pointer.current의 누름이 끝난 프레임에 화면 좌표를 월드 좌표로 바꾸고 Physics2D.OverlapPoint로 Capybara를 찾아 `Hit(ClickPower, 누른 자리, ClickType.Manual)`을 부른다.
 2. 오리: AutoClicker(Duck에 붙음)가 `_interval`마다 `Hit(AutoPower, 카피바라 위치, ClickType.Auto)`를 부른다.
-3. Capybara.Hit이 `CurrencyManager.Instance.Add(CurrencyType.Gold, damage)`를 부르고 ClickInfo를 만들어 `FeedbackContainer.Play`에 넘긴다.
+3. Capybara.Hit이 `CurrencyManager.Instance.Add(new Currency(CurrencyType.Gold, damage))`를 부르고 ClickInfo를 만들어 `FeedbackContainer.Play`에 넘긴다.
 4. FeedbackContainer는 Awake에서 자기와 자식의 IFeedback을 모두 모아 두었다가 차례로 Play한다.
 5. CurrencyManager가 OnCurrencyChanged를 보내면 UI_Currency가 골드 칸을 고친다.
 
