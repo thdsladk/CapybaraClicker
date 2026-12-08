@@ -1,23 +1,21 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 출석의 창구가 되는 싱글톤. 로그인한 계정의 저장소에서 출석 기록을 불러오고, 오늘 보상을 받으면 저장한 뒤 OnAttendanceChanged로 알린다. 날짜는 기기 현지 시각으로 판단한다.
+// 출석의 창구가 되는 싱글톤. 판정과 기록은 출석 서비스에 맡기고, 서비스가 돌려준 스냅샷을 들고 있다가 바뀌면 OnAttendanceChanged로 알린다.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     [SerializeField] private AttendanceRewardTableSO _rewardTable;
 
-    private Attendance _attendance;
+    // 로그인한 계정의 출석 서비스. 로그인하지 않았으면 null이다.
+    private IAttendanceService _service;
 
-    // 로그인한 계정의 저장소. 로그인하지 않았으면 null이다.
-    private IAttendanceRepository _repository;
+    // 마지막으로 받은 출석 상태. 아직 불러오지 않았으면 null이다.
+    public AttendanceSnapshot Snapshot { get; private set; }
 
-    // 출석 기록이 바뀌면 알린다.
-    public event Action OnAttendanceChanged;
-
-    public bool CanClaim => _attendance.CanClaim(DateTime.Now);
-
-    public int NextSlotIndex => _attendance.NextSlotIndex;
+    // 출석 상태가 바뀌면 바뀐 뒤의 스냅샷을 알린다.
+    public event Action<AttendanceSnapshot> OnAttendanceChanged;
 
     protected override void OnAwake()
     {
@@ -34,43 +32,49 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
                 $"AttendanceRewardTable에 보상이 {Attendance.DaysPerCycle}개 있어야 합니다. 지금 개수: {_rewardTable.Rewards.Count}");
         }
 
-        // 로그인한 이메일이 있으면 그 계정의 저장소를 만들고, 없으면 경고하고 LoginScene을 연다.
+        // 로그인한 이메일이 없으면 경고하고 LoginScene을 연다.
         string email = AccountManager.Instance != null ? AccountManager.Instance.Email : null;
-        if (email != null)
-        {
-            _repository = new PlayerPrefsAttendanceRepository(email);
-        }
-        else
+        if (email == null)
         {
             Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다.");
             SceneManager.LoadScene("LoginScene");
+            return;
         }
 
-        // 저장된 기록으로 시작한다. 저장소가 없으면 받은 적 없는 상태로 시작한다.
-        _attendance = _repository != null ? _repository.Load() : new Attendance(0, null);
-    }
-
-    public AttendanceReward GetReward(int slotIndex)
-    {
-        return _rewardTable.Rewards[slotIndex];
-    }
-
-    public AttendanceSlotState GetSlotState(int slotIndex)
-    {
-        return _attendance.GetSlotState(slotIndex, DateTime.Now);
-    }
-
-    public bool TryClaim()
-    {
-        // 오늘 이미 받았으면 실패로 돌려준다.
-        if (!_attendance.TryClaim(DateTime.Now))
+        // 테이블의 보상을 재화로 바꾼다.
+        List<Currency> rewards = new List<Currency>();
+        foreach (AttendanceReward reward in _rewardTable.Rewards)
         {
-            return false;
+            rewards.Add(reward.ToCurrency());
         }
 
-        // 바뀐 기록을 저장하고 구독자에게 알린다. 저장소가 없으면 저장하지 않는다.
-        _repository?.Save(_attendance);
-        OnAttendanceChanged?.Invoke();
-        return true;
+        // 그 계정의 저장소와 기기 시각으로 판정하는 서비스를 만든다. 서버가 판정하게 되면 여기만 바꾼다.
+        _service = new LocalAttendanceService(new PlayerPrefsAttendanceRepository(email), rewards, () => DateTime.Now);
+    }
+
+    public async Awaitable RefreshAsync()
+    {
+        // 서비스가 없으면 불러올 곳이 없다.
+        if (_service == null) return;
+
+        // 지금 시점의 상태를 받아 들고 구독자에게 알린다.
+        Snapshot = await _service.LoadAsync();
+        OnAttendanceChanged?.Invoke(Snapshot);
+    }
+
+    public async Awaitable<AttendanceClaimResult> ClaimAsync()
+    {
+        // 서비스가 없으면 받을 수 없다.
+        if (_service == null) return AttendanceClaimResult.Fail(AttendanceClaimFailReason.NotLoaded, null);
+
+        // 서비스에 수령을 맡긴다. 실패해도 서비스가 다시 판정한 상태로 바꿔 든다.
+        AttendanceClaimResult result = await _service.ClaimAsync();
+        if (result.Snapshot != null)
+        {
+            Snapshot = result.Snapshot;
+            OnAttendanceChanged?.Invoke(Snapshot);
+        }
+
+        return result;
     }
 }

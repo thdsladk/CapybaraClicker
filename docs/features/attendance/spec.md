@@ -49,27 +49,36 @@
   - 받은 칸 수(int, 누적)
   - 마지막 수령 날짜(`yyyy-MM-dd` 문자열)
 - 저장할 때마다 `PlayerPrefs.Save()`로 바로 디스크에 쓴다.
-- 서버 저장으로 바꿀 때는 저장소 구현체만 바꾼다.
+- 저장소는 LocalAttendanceService가 쓴다. 서버 저장·판정으로 바꿀 때는 출석 서비스 구현체만 바꾼다(아래 구조).
 
 ## 구조
 
-`Assets/01_Script/Outgame/Attendance` 아래에 Upgrade와 같은 번호 폴더로 둔다. 기존 `Outgame/Attedance/Manager/AttedanceManager.cs`는 Unity Editor에서 이름을 고쳐 옮긴다(.meta 유지).
+판정과 기록은 출석 서비스(IAttendanceService)가 맡고, Manager는 서비스가 돌려준 스냅샷을 들고 알리기만 한다. 결정 배경은 [prd.md](prd.md)의 ADR-4·ADR-5에 있다.
+
+`Assets/01_Script/Outgame/Attendance` 아래에 Upgrade와 같은 번호 폴더로 둔다.
 
 | 폴더 | 클래스 | 하는 일 |
 | --- | --- | --- |
-| 2.UseCase | ClaimAttendanceUseCase | 받을 수 있는지 다시 확인하고, 출석 기록을 먼저 저장한 뒤 CurrencyManager.Add로 보상을 준다. |
-| 3.Manager | AttendanceManager | 받은 칸 수와 마지막 수령 날짜를 가진 싱글톤. 수령을 기록·저장하고 event(Action)로 알린다. UI를 모른다. |
-| 4.Domain | AttendanceRewardTableSO, 상태 계산 | 7칸 보상 테이블과 오늘 날짜로 칸 상태를 계산하는 규칙 |
+| 2.UseCase | ClaimAttendanceUseCase | ExecuteAsync로 Manager에 수령을 맡기고, 성공하면 결과의 보상을 CurrencyManager.Add로 준다. |
+| 3.Manager | AttendanceManager | 로그인 계정의 LocalAttendanceService를 만들고, 받은 AttendanceSnapshot을 들고 있다. RefreshAsync·ClaimAsync로 스냅샷을 바꾸면 OnAttendanceChanged(AttendanceSnapshot)로 알린다. 판정하지 않고 UI를 모른다. |
+| 4.Domain | Attendance | 받은 칸 수와 마지막 수령 날짜로 수령 가능 여부·칸 상태를 계산하는 규칙 |
+| 4.Domain | AttendanceSnapshot | 판정이 끝난 불변 상태. 칸 상태 7개, 보상 7개, 오늘 받을 수 있는지, 다음 칸 |
+| 4.Domain | AttendanceClaimResult, AttendanceClaimFailReason | 수령 결과(성공 여부, 실패 이유 AlreadyClaimed·NotLoaded, 받은 보상, 받은 뒤 스냅샷) |
+| 4.Domain | IAttendanceService | `Awaitable<AttendanceSnapshot> LoadAsync()`, `Awaitable<AttendanceClaimResult> ClaimAsync()` |
+| 4.Domain | AttendanceReward, AttendanceRewardTableSO, IAttendanceRepository, AttendanceSlotState | 보상 기획 값, 7칸 보상 테이블, 저장 약속, 칸 상태 |
+| 5.Repository | LocalAttendanceService | 저장소·보상·시계(`Func<DateTime>`)를 받아 기기 시각으로 판정하고 기록한다. 재화는 주지 않는다. |
 | 5.Repository | PlayerPrefsAttendanceRepository | 계정별 PlayerPrefs 저장 |
-| UI/Attendance | UI_AttendancePopup | 칸 상태를 그리고 버튼을 연결한다. |
+| UI/Attendance | UI_AttendancePopup | 스냅샷만 보고 칸을 그리고, 수령 요청 중에는 버튼을 잠근다. |
 
-오늘 날짜는 밖에서 넣을 수 있게 하여 EditMode 테스트에서 날짜를 바꿔 가며 확인한다.
+서버가 판정하게 되면 ServerAttendanceService를 만들고 AttendanceManager.OnAwake의 서비스 생성 한 줄만 바꾼다. 인터페이스가 비동기라 UseCase·UI는 그대로다.
+
+테스트: Attendance는 날짜를 인자로, LocalAttendanceService는 가짜 저장소와 시계를 넣어 EditMode에서 확인한다.
 
 ## 화면 흐름
 
 1. HUD의 AttendanceButton으로만 창을 연다. 게임 시작 때 자동으로 열지 않는다.
-2. 창을 열 때 칸 상태를 계산해 그린다.
-3. ClaimButton을 누르면 UseCase가 날짜를 다시 확인하고 수령한다.
+2. 창을 열 때 들고 있던 스냅샷으로 먼저 그리고, 서비스에서 지금 시점의 스냅샷을 다시 받아 그린다.
+3. ClaimButton을 누르면 요청하는 동안 버튼을 잠그고, 서비스가 지금 시각으로 다시 판정해 수령한다.
 4. 수령하면 그 칸의 Check가 켜지며 DOPunchScale로 튕긴다.
 5. 창은 열어 둔 채 ClaimButton을 비활성으로 바꾸고 Label을 "수령 완료", MessageText를 "내일 다시 받을 수 있어요."로 바꾼다.
 6. CloseButton으로 창을 닫는다.
@@ -94,10 +103,11 @@
 | 기기 시간을 되돌림 | 오늘이 마지막 수령 날짜보다 과거면 이미 받은 것으로 본다. 실제 날짜가 마지막 수령 날을 넘어야 다시 받는다. 저장된 기록은 지우지 않는다. |
 | 기기 시간을 앞당김 | 로컬 시간 기준이라 막지 않는다. |
 | 여러 날 결석 | 누적 출석이므로 다음 칸을 받는다. |
-| 창을 연 채 자정이 지남 | 실시간으로 감시하지 않는다. 버튼을 누를 때 UseCase가 날짜를 다시 확인하고, 받은 뒤 화면을 다시 그린다. |
-| 수령 중 앱 종료 | 출석 기록을 먼저 저장하고 재화를 준다. 그 사이에 꺼지면 보상 하나를 잃을 수 있지만 중복 지급은 생기지 않는다. |
+| 창을 연 채 자정이 지남 | 실시간으로 감시하지 않는다. 버튼을 누르면 서비스가 지금 시각으로 다시 판정하고, 결과 스냅샷으로 다시 그린다. 오늘 받은 뒤라면 창을 다시 열어야 버튼이 켜진다. |
+| 수령 버튼 연타 | 요청 중에는 버튼을 잠그고 두 번째 누름을 무시한다. |
+| 수령 중 앱 종료 | 서비스가 출석 기록을 먼저 저장하고, 그 뒤 UseCase가 재화를 준다. 그 사이에 꺼지면 보상 하나를 잃을 수 있지만 중복 지급은 생기지 않는다. |
 | 계정 전환 | 계정마다 따로 저장하므로 다른 계정의 출석과 섞이지 않는다. |
-| 로그인하지 않음 | 다른 Manager처럼 경고하고 LoginScene을 연다. 저장소가 없으면 저장하지 않는다. |
+| 로그인하지 않음 | 다른 Manager처럼 경고하고 LoginScene을 연다. 서비스를 만들지 않으므로 스냅샷이 없고, 수령하면 NotLoaded로 실패한다. |
 
 ## 만들지 않는 것
 
