@@ -12,8 +12,14 @@ public class LocalAttendanceService : IAttendanceService
 
     public LocalAttendanceService(IAttendanceRepository repository, IReadOnlyList<Currency> rewards, Func<DateTime> now)
     {
+        // 보상이 없으면 만들 수 없다.
+        if (rewards == null)
+        {
+            throw new ArgumentNullException(nameof(rewards), "보상이 없습니다.");
+        }
+
         // 보상은 한 바퀴의 칸 수만큼 있어야 한다.
-        if (rewards == null || rewards.Count != Attendance.DaysPerCycle)
+        if (rewards.Count != Attendance.DaysPerCycle)
         {
             throw new ArgumentException($"보상은 {Attendance.DaysPerCycle}개여야 합니다.", nameof(rewards));
         }

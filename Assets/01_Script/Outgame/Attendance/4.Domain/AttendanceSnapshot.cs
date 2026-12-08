@@ -18,13 +18,25 @@ public class AttendanceSnapshot
 
     public AttendanceSnapshot(IReadOnlyList<AttendanceSlotState> slotStates, IReadOnlyList<Currency> rewards, bool canClaim, int nextSlotIndex)
     {
+        // 칸 상태가 없으면 만들 수 없다.
+        if (slotStates == null)
+        {
+            throw new ArgumentNullException(nameof(slotStates), "칸 상태가 없습니다.");
+        }
+
         // 칸 상태와 보상은 한 바퀴의 칸 수만큼 있어야 한다.
-        if (slotStates == null || slotStates.Count != Attendance.DaysPerCycle)
+        if (slotStates.Count != Attendance.DaysPerCycle)
         {
             throw new ArgumentException($"칸 상태는 {Attendance.DaysPerCycle}개여야 합니다.", nameof(slotStates));
         }
 
-        if (rewards == null || rewards.Count != Attendance.DaysPerCycle)
+        // 보상이 없으면 만들 수 없다.
+        if (rewards == null)
+        {
+            throw new ArgumentNullException(nameof(rewards), "보상이 없습니다.");
+        }
+
+        if (rewards.Count != Attendance.DaysPerCycle)
         {
             throw new ArgumentException($"보상은 {Attendance.DaysPerCycle}개여야 합니다.", nameof(rewards));
         }

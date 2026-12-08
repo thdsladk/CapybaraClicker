@@ -43,6 +43,16 @@ public class LocalAttendanceServiceTests
     }
 
     [Test]
+    public void 불러온_스냅샷의_보상은_넘긴_순서와_같다()
+    {
+        // 실행: 상태를 불러온다.
+        AttendanceSnapshot snapshot = _service.LoadAsync().GetAwaiter().GetResult();
+
+        // 확인: 보상이 젬 10·젬 10·골드 500·젬 10·젬 10·젬 10·젬 30 순서 그대로여야 한다.
+        Assert.That(snapshot.Rewards, Is.EqualTo(Rewards));
+    }
+
+    [Test]
     public void 받으면_그_칸의_보상을_돌려주고_저장한다()
     {
         // 실행: 오늘 보상을 받는다.
@@ -120,6 +130,39 @@ public class LocalAttendanceServiceTests
         // 준비 · 실행 · 확인: 보상 하나로 만들면 잘못된 인자라는 예외가 나야 한다.
         List<Currency> rewards = new List<Currency> { new Currency(CurrencyType.Gem, 10) };
         Assert.Throws<ArgumentException>(() => new LocalAttendanceService(_repository, rewards, () => _now));
+    }
+
+    [Test]
+    public void 기록이_없는_저장소로_만들고_불러오면_스냅샷의_칸_상태가_7개다()
+    {
+        // 준비: SetUp에서 기록이 없는 저장소로 서비스를 만들었다.
+
+        // 실행: 상태를 불러온다.
+        AttendanceSnapshot snapshot = _service.LoadAsync().GetAwaiter().GetResult();
+
+        // 확인: 칸 상태가 7개여야 한다.
+        Assert.That(snapshot.SlotStates.Count, Is.EqualTo(7));
+    }
+
+    [Test]
+    public void 보상이_null이면_ArgumentNullException을_던진다()
+    {
+        // 준비 · 실행 · 확인: 보상 없이 만들면 인자가 null이라는 예외가 나야 한다.
+        Assert.Throws<ArgumentNullException>(() => new LocalAttendanceService(_repository, null, () => _now));
+    }
+
+    [Test]
+    public void 저장소가_null이면_ArgumentNullException을_던진다()
+    {
+        // 준비 · 실행 · 확인: 저장소 없이 만들면 인자가 null이라는 예외가 나야 한다.
+        Assert.Throws<ArgumentNullException>(() => new LocalAttendanceService(null, Rewards, () => _now));
+    }
+
+    [Test]
+    public void 시계가_null이면_ArgumentNullException을_던진다()
+    {
+        // 준비 · 실행 · 확인: 시계 없이 만들면 인자가 null이라는 예외가 나야 한다.
+        Assert.Throws<ArgumentNullException>(() => new LocalAttendanceService(_repository, Rewards, null));
     }
 
     // 저장한 값을 메모리에만 들고 있는 테스트용 저장소.
