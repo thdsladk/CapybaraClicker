@@ -41,6 +41,12 @@ public class Attendance
 
     public AttendanceSlotState GetSlotState(int slotIndex, DateTime now)
     {
+        // 칸 번호는 0부터 한 바퀴 안이어야 한다.
+        if (slotIndex < 0 || slotIndex >= DaysPerCycle)
+        {
+            throw new ArgumentOutOfRangeException(nameof(slotIndex), slotIndex, $"칸 번호는 0부터 {DaysPerCycle - 1}까지입니다.");
+        }
+
         // 이번 바퀴에서 받은 칸 수를 센다.
         int claimedInCycle = ClaimedCount % DaysPerCycle;
 

@@ -59,7 +59,7 @@ HUD의 출석 버튼(AttendanceButton)을 누르면 출석 창(UI_AttendancePopu
 만들 것:
 
 - 규칙: `Attendance`(받은 칸 수, 마지막 수령 날짜, `CanClaim`, `GetSlotState`, `TryClaim`) — 수령 조건은 `오늘 > 마지막 수령 날짜`
-- 저장: `IAttendanceRepository`, `PlayerPrefsAttendanceRepository`(키 앞에 이메일, 날짜는 `yyyy-MM-dd`, 깨진 값은 기록 없음·0으로)
+- 저장: `IAttendanceRepository`, `PlayerPrefsAttendanceRepository`(키 앞에 이메일, 날짜는 `yyyy-MM-dd`, 깨진 값만 기본값으로: 날짜가 깨지면 기록 없음, 칸 수가 음수면 0)
 - 서비스: `LocalAttendanceService`가 저장소에서 불러와 칸 상태를 판정, `ClaimAsync`로 기록을 먼저 저장하고 받은 보상과 받은 뒤 스냅샷을 돌려줌
 - 결과: `AttendanceClaimResult`, `AttendanceClaimFailReason`(AlreadyClaimed, NotLoaded)
 - `AttendanceManager.ClaimAsync`, `ClaimAttendanceUseCase.ExecuteAsync`(성공하면 `CurrencyManager.Add`)
@@ -75,7 +75,7 @@ HUD의 출석 버튼(AttendanceButton)을 누르면 출석 창(UI_AttendancePopu
 - Given 오늘 1일차를 받았고, When 같은 날 23시 59분에 다시 받으면, Then AlreadyClaimed로 실패하고 다시 저장하지 않는다. (`LocalAttendanceServiceTests.같은_날_두_번째_수령은_실패하고_저장하지_않는다`, `AttendanceTests.같은_날에는_두_번_받을_수_없다`)
 - Given 받은 칸 수가 음수이고, When `Attendance`를 만들면, Then `ArgumentOutOfRangeException`이 난다. (`AttendanceTests.받은_칸_수가_음수면_만들_수_없다`)
 - Given PlayerPrefs 저장소에 받은 칸 수 3과 날짜를 저장했고, When 같은 이메일로 불러오면, Then 같은 값이 나온다. (`PlayerPrefsAttendanceRepositoryTests.저장한_기록을_같은_이메일로_불러오면_같은_값이다`, 테스트용 이메일 키를 쓰고 끝나면 지운다)
-- Given 날짜 문자열이 깨져 있거나 받은 칸 수가 음수로 저장되어 있고, When 불러오면, Then 기록 없음·받은 칸 수 0으로 시작한다. (`PlayerPrefsAttendanceRepositoryTests.깨진_값이면_기록_없음으로_시작한다`)
+- Given 날짜 문자열이 깨져 있거나 받은 칸 수가 음수로 저장되어 있고, When 불러오면, Then 깨진 값만 기본값으로 시작한다. 날짜가 깨졌으면 마지막 수령 날짜 없음, 받은 칸 수가 음수면 0이고, 깨지지 않은 값은 그대로다. (`PlayerPrefsAttendanceRepositoryTests.깨진_값이면_기록_없음으로_시작한다`, `칸_수만_음수로_저장되어_있으면_칸_수_0_날짜는_그대로_불러온다`, `날짜만_깨져_있으면_받은_칸_수는_유지하고_마지막_수령_날짜는_없다`, `저장된_날짜가_빈_문자열이면_기록_없음으로_불러온다`)
 - Given 이메일 A로 저장했고, When 이메일 B로 불러오면, Then 기록이 없다. (`PlayerPrefsAttendanceRepositoryTests.다른_이메일의_기록은_불러오지_않는다`)
 
 **Play로 확인**

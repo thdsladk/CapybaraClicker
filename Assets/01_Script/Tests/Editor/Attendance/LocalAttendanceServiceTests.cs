@@ -94,6 +94,36 @@ public class LocalAttendanceServiceTests
     }
 
     [Test]
+    public void 같은_날_23시_59분에_다시_받으면_AlreadyClaimed로_실패한다()
+    {
+        // 준비: 오늘 1일차를 받고 같은 날 23시 59분이 된다.
+        _service.ClaimAsync().GetAwaiter().GetResult();
+        _now = Today.Date.AddHours(23).AddMinutes(59);
+
+        // 실행: 다시 받아 본다.
+        AttendanceClaimResult result = _service.ClaimAsync().GetAwaiter().GetResult();
+
+        // 확인: 이미 받았다는 이유로 실패해야 한다.
+        Assert.That(result.IsSuccess, Is.False);
+        Assert.That(result.FailReason, Is.EqualTo(AttendanceClaimFailReason.AlreadyClaimed));
+    }
+
+    [Test]
+    public void 받은_칸_수_2에_어제_날짜의_기록이_있으면_오늘_받을_때_골드_500을_돌려준다()
+    {
+        // 준비: 어제 2일차까지 받은 기록으로 서비스를 만든다.
+        _repository = new FakeRepository(new Attendance(2, Today.AddDays(-1)));
+        _service = new LocalAttendanceService(_repository, Rewards, () => _now);
+
+        // 실행: 오늘 받는다.
+        AttendanceClaimResult result = _service.ClaimAsync().GetAwaiter().GetResult();
+
+        // 확인: 값이 다른 3일차 보상(골드 500)을 받아야 칸 번호 계산이 맞다.
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.Reward, Is.EqualTo(new Currency(CurrencyType.Gold, 500)));
+    }
+
+    [Test]
     public void 다음_날에는_이일차_보상을_받는다()
     {
         // 준비: 오늘 1일차를 받고 하루가 지난다.

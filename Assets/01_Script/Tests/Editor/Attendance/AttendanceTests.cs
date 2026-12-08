@@ -117,4 +117,59 @@ public class AttendanceTests
         // 준비 · 실행 · 확인: -1로 만들면 범위를 벗어났다는 예외가 나야 한다.
         Assert.Throws<ArgumentOutOfRangeException>(() => new Attendance(-1, null));
     }
+
+    [Test]
+    public void 기록이_없을_때_받으면_true를_돌려주고_받은_칸_수가_1_마지막_수령_날짜가_오늘이_된다()
+    {
+        // 준비: 기록이 없는 출석을 만든다.
+        Attendance attendance = new Attendance(0, null);
+
+        // 실행: 오늘 받는다.
+        bool result = attendance.TryClaim(Today);
+
+        // 확인: 성공하고 받은 칸 수 1, 마지막 수령 날짜가 오늘이어야 한다.
+        Assert.That(result, Is.True);
+        Assert.That(attendance.ClaimedCount, Is.EqualTo(1));
+        Assert.That(attendance.LastClaimDate, Is.EqualTo(Today.Date));
+    }
+
+    [Test]
+    public void 칸_번호가_0이면_예외_없이_상태를_돌려준다()
+    {
+        // 준비: 기록이 없는 출석을 만든다.
+        Attendance attendance = new Attendance(0, null);
+
+        // 실행 · 확인: 첫 칸(0번)의 상태를 물어도 예외가 나지 않아야 한다.
+        Assert.DoesNotThrow(() => attendance.GetSlotState(0, Today));
+    }
+
+    [Test]
+    public void 칸_번호가_6이면_예외_없이_상태를_돌려준다()
+    {
+        // 준비: 기록이 없는 출석을 만든다.
+        Attendance attendance = new Attendance(0, null);
+
+        // 실행 · 확인: 마지막 칸(6번)의 상태를 물어도 예외가 나지 않아야 한다.
+        Assert.DoesNotThrow(() => attendance.GetSlotState(6, Today));
+    }
+
+    [Test]
+    public void 칸_번호가_음수면_ArgumentOutOfRangeException을_던진다()
+    {
+        // 준비: 3일차까지 받은 출석을 만든다.
+        Attendance attendance = new Attendance(3, Today.AddDays(-1));
+
+        // 실행 · 확인: 칸 번호를 -1로 물으면 범위를 벗어났다는 예외가 나야 한다.
+        Assert.Throws<ArgumentOutOfRangeException>(() => attendance.GetSlotState(-1, Today));
+    }
+
+    [Test]
+    public void 칸_번호가_7이면_ArgumentOutOfRangeException을_던진다()
+    {
+        // 준비: 기록이 없는 출석을 만든다.
+        Attendance attendance = new Attendance(0, null);
+
+        // 실행 · 확인: 칸 번호를 7로 물으면 범위를 벗어났다는 예외가 나야 한다.
+        Assert.Throws<ArgumentOutOfRangeException>(() => attendance.GetSlotState(7, Today));
+    }
 }
