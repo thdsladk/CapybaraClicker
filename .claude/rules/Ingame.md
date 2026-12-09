@@ -22,7 +22,7 @@ paths:
 
 한 번 맞을 때의 흐름:
 
-1. 손: Clicker가 Pointer.current의 누름이 끝난 프레임에 화면 좌표를 월드 좌표로 바꾸고 Physics2D.OverlapPoint로 Capybara를 찾아 `Hit(ClickPower, 누른 자리, ClickType.Manual)`을 부른다.
+1. 손: Clicker가 Pointer.current의 누름이 끝난 프레임에, UI 위의 누름(EventSystem.IsPointerOverGameObject)이면 넘기고, 아니면 화면 좌표를 월드 좌표로 바꾸고 Physics2D.OverlapPoint로 Capybara를 찾아 `Hit(ClickPower, 누른 자리, ClickType.Manual)`을 부른다.
 2. 오리: AutoClicker(Duck에 붙음)가 `_interval`마다 `Hit(AutoPower, 카피바라 위치, ClickType.Auto)`를 부른다.
 3. Capybara.Hit이 `CurrencyManager.Instance.Add(new Currency(CurrencyType.Gold, damage))`를 부르고 ClickInfo를 만들어 `FeedbackContainer.Play`에 넘긴다.
 4. FeedbackContainer는 Awake에서 자기와 자식의 IFeedback을 모두 모아 두었다가 차례로 Play한다.
