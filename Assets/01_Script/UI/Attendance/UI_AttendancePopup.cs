@@ -6,7 +6,7 @@ using UnityEngine.UI;
 // 출석 창(UI_AttendancePopup 프리팹)을 그리는 UI 클래스. AttendanceManager의 스냅샷으로 칸마다 보상과 상태(받음·받을 칸·잠김)를 보이고, 수령 버튼으로 오늘 보상을 받는다.
 public class UI_AttendancePopup : MonoBehaviour
 {
-    // Slot1~Slot7. 자식 이름(Highlight, Check, Day, Amount, Coin)으로 칸을 그린다.
+    // Slot1~Slot7. 자식 이름(Highlight, Check, Day, Coin)으로 칸을 그린다.
     [SerializeField] private Transform[] _slots;
     [SerializeField] private Button _claimButton;
     [SerializeField] private TextMeshProUGUI _claimLabel;
@@ -122,9 +122,10 @@ public class UI_AttendancePopup : MonoBehaviour
             slot.Find("Highlight").gameObject.SetActive(state == AttendanceSlotState.Ready);
             slot.Find("Check").gameObject.SetActive(state == AttendanceSlotState.Claimed);
 
-            // 프리팹의 표기대로 "1일차\n+10 젬"과 수량을 적고, 재화 종류에 맞는 그림을 넣는다.
+            // 프리팹의 표기대로 "1일차\n+10 젬"을 적는다. 둘째 줄은 Day에 연결된(Linked) Amount에 넘쳐 보이므로 Amount에는 직접 쓰지 않는다.
             slot.Find("Day").GetComponent<TextMeshProUGUI>().text = $"{i + 1}일차\n+{reward} {(isGold ? "골드" : "젬")}";
-            slot.Find("Amount").GetComponent<TextMeshProUGUI>().text = reward.ToString();
+
+            // 재화 종류에 맞는 그림을 넣는다.
             slot.Find("Coin").GetComponent<Image>().sprite = isGold ? _goldSprite : _gemSprite;
         }
 
