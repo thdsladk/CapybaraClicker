@@ -3,7 +3,7 @@ using UnityEngine;
 
 // 출석 한 칸의 보상 기획 값. 재화 종류와 수량을 가진다.
 [Serializable]
-public class AttendanceReward
+public class AttendanceReward : IAttendanceRewardData
 {
     [SerializeField] private CurrencyType _type;
     [SerializeField] private double _amount;
