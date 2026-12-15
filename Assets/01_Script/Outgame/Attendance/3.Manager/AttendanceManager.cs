@@ -59,7 +59,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         _serviceReady = CreateServiceAsync(email).Preserve();
     }
 
-    public async Awaitable RefreshAsync()
+    public async UniTask RefreshAsync()
     {
         // 서비스를 다 만들 때까지 기다린다. 서비스가 없으면 불러올 곳이 없다.
         await _serviceReady;
@@ -70,7 +70,7 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         OnAttendanceChanged?.Invoke(Snapshot);
     }
 
-    public async Awaitable<AttendanceClaimResult> ClaimAsync()
+    public async UniTask<AttendanceClaimResult> ClaimAsync()
     {
         // 서비스를 다 만들 때까지 기다린다. 서비스가 없으면 받을 수 없다.
         await _serviceReady;

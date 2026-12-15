@@ -1,4 +1,4 @@
-using UnityEngine;
+using Cysharp.Threading.Tasks;
 
 // 시나리오
 // "오늘 출석 보상을 받는다"처럼 출석과 재화가 협력하는 책임
@@ -13,7 +13,7 @@ public class ClaimAttendanceUseCase
     }
 
     // 실행
-    public async Awaitable<AttendanceClaimResult> ExecuteAsync()
+    public async UniTask<AttendanceClaimResult> ExecuteAsync()
     {
         // 불러온 상태가 없으면 받을 수 없다.
         if (AttendanceManager.Instance.Snapshot == null) return AttendanceClaimResult.Fail(AttendanceClaimFailReason.NotLoaded, null);

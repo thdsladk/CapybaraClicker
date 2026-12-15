@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -37,7 +38,9 @@ public class UI_AttendancePopup : MonoBehaviour
         // 창이 열릴 때마다 출석 변경을 구독하고, 들고 있던 상태로 먼저 그린 뒤 지금 시점의 상태를 다시 받는다.
         AttendanceManager.Instance.OnAttendanceChanged += Refresh;
         Refresh(AttendanceManager.Instance.Snapshot);
-        LoadSnapshot();
+
+        // 받은 상태는 OnAttendanceChanged로 들어와 다시 그리므로 기다리지 않고 맡긴다.
+        AttendanceManager.Instance.RefreshAsync().Forget();
     }
 
     private void OnDisable()
@@ -65,12 +68,6 @@ public class UI_AttendancePopup : MonoBehaviour
     public void Close()
     {
         gameObject.SetActive(false);
-    }
-
-    private async void LoadSnapshot()
-    {
-        // 받은 상태는 OnAttendanceChanged로 들어와 다시 그린다.
-        await AttendanceManager.Instance.RefreshAsync();
     }
 
     private async void OnClaimButtonClicked()
