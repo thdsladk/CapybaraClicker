@@ -3,17 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 
 // 출석의 창구가 되는 싱글톤. 보상 테이블은 서버에서 받고(받지 못하면 SO의 값), 판정과 기록은 출석 서비스에 맡긴다. 서비스가 돌려준 스냅샷을 들고 있다가 바뀌면 OnAttendanceChanged로 알린다.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
-    // 서버가 답하지 않을 때 기다리는 최대 시간(초).
-    private const int RequestTimeoutSeconds = 5;
+    // 서버의 출석 보상 테이블 경로.
+    private const string RewardTablePath = "/tables/attendance_reward";
 
     [SerializeField] private AttendanceRewardTableSO _rewardTable;
-    [SerializeField] private string _rewardTableUrl = "http://127.0.0.1:8000/tables/attendance_reward";
 
     // 서버에서 받지 못했을 때 쓰는 SO의 보상.
     private IReadOnlyList<Currency> _fallbackRewards;
@@ -93,31 +91,30 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     {
         // 1. 서버에 출석 보상 테이블을 요청한다. 받지 못하면 SO의 보상을 그대로 쓴다.
         IReadOnlyList<Currency> rewards = _fallbackRewards;
-        using UnityWebRequest request = UnityWebRequest.Get(_rewardTableUrl);
-        request.timeout = RequestTimeoutSeconds;
+        ServerResponse response = await ServerApi.GetAsync(RewardTablePath);
 
-        try
+        // 2. 받았으면 JSON을 DTO로 읽고, 일차 순서로 놓아 재화로 바꾼다. 깨진 JSON, 빈 목록, 개수·종류·수량이 틀린 값은 ArgumentException 계열 예외로 온다.
+        if (response.IsSuccess)
         {
-            // 2. 응답을 기다린다. UniTask로 기다리면 연결 실패와 400·500 응답이 예외로 온다.
-            await request.SendWebRequest();
+            try
+            {
+                AttendanceRewardTableDTO table = JsonUtility.FromJson<AttendanceRewardTableDTO>(response.Body);
+                rewards = AttendanceRewardTable.ToCurrencies(table?.rewards?.OrderBy(reward => reward.day).ToList());
+            }
+            catch (ArgumentException exception)
+            {
+                Debug.LogWarning($"서버의 출석 보상 테이블을 읽지 못해 SO의 값을 씁니다: {exception.Message}");
+            }
+        }
+        else
+        {
+            Debug.LogWarning($"출석 보상 테이블을 받지 못해 SO의 값을 씁니다: {response.StatusCode}");
+        }
 
-            // 3. JSON을 DTO로 읽고, 일차 순서로 놓아 재화로 바꾼다. 깨진 JSON, 빈 목록, 개수·종류·수량이 틀린 값은 ArgumentException 계열 예외로 온다.
-            AttendanceRewardTableDTO table = JsonUtility.FromJson<AttendanceRewardTableDTO>(request.downloadHandler.text);
-            rewards = AttendanceRewardTable.ToCurrencies(table?.rewards?.OrderBy(reward => reward.day).ToList());
-        }
-        catch (UnityWebRequestException exception)
-        {
-            Debug.LogWarning($"출석 보상 테이블을 받지 못해 SO의 값을 씁니다: {exception.Result}, {exception.Error}");
-        }
-        catch (ArgumentException exception)
-        {
-            Debug.LogWarning($"서버의 출석 보상 테이블을 읽지 못해 SO의 값을 씁니다: {exception.Message}");
-        }
-
-        // 4. 기다리는 동안 매니저가 사라졌으면 만들지 않는다.
+        // 3. 기다리는 동안 매니저가 사라졌으면 만들지 않는다.
         if (this == null) return;
 
-        // 5. 그 계정의 저장소와 기기 시각으로 판정하는 서비스를 만든다. 서버가 판정하게 되면 여기만 바꾼다.
+        // 4. 그 계정의 저장소와 기기 시각으로 판정하는 서비스를 만든다. 서버가 판정하게 되면 여기만 바꾼다.
         _service = new LocalAttendanceService(new PlayerPrefsAttendanceRepository(email), rewards, () => DateTime.Now);
     }
 }

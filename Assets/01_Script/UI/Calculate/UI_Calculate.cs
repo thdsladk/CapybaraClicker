@@ -1,13 +1,13 @@
-using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.UI;
 
 // 숫자 두 개를 파이썬 서버의 calculate API로 보내 사칙연산 결과를 화면에 보여 주는 계산기 UI
 public class UI_Calculate : MonoBehaviour
 {
-    [SerializeField] private string _baseUrl = "http://127.0.0.1:8123/calculate";
+    // 서버의 계산 API 경로.
+    private const string CalculatePath = "/calculate";
+
     [SerializeField] private TMP_InputField _number1Input;
     [SerializeField] private TMP_InputField _number2Input;
     [SerializeField] private Button _addButton;
@@ -51,32 +51,27 @@ public class UI_Calculate : MonoBehaviour
         }
 
         // 서버에 계산을 요청한다.
-        StartCoroutine(RequestCalculate(operation, number1, number2));
+        RequestCalculate(operation, number1, number2);
     }
 
-    private IEnumerator RequestCalculate(string operation, int number1, int number2)
+    private async void RequestCalculate(string operation, int number1, int number2)
     {
-        // 1. 연산 이름과 두 숫자로 주소를 만든다. 예: /calculate/sub?number1=1&number2=1
-        string url = $"{_baseUrl}/{operation}?number1={number1}&number2={number2}";
+        // 1. 연산 이름과 두 숫자로 경로를 만들어 서버에 보낸다. 예: /calculate/sub?number1=1&number2=1
         _resultText.text = "계산 중...";
+        ServerResponse response = await ServerApi.GetAsync($"{CalculatePath}/{operation}?number1={number1}&number2={number2}");
 
-        using (UnityWebRequest request = UnityWebRequest.Get(url))
+        // 기다리는 동안 이 UI가 사라졌으면 화면에 적용하지 않는다.
+        if (this == null) return;
+
+        // 2. 실패하면 실패했다고 보여 준다. 이유는 ServerApi가 Console에 남긴다.
+        if (!response.IsSuccess)
         {
-            // 2. 요청을 보내고 응답을 기다린다.
-            yield return request.SendWebRequest();
-
-            // 3. 실패하면 이유를 보여 준다.
-            if (request.result != UnityWebRequest.Result.Success)
-            {
-                Debug.LogError($"계산 요청 실패: {url} / {request.error}");
-                _resultText.text = "서버 연결 실패";
-                yield break;
-            }
-
-            // 4. 응답 ["result: 9"]에서 콜론 뒤의 숫자만 꺼내 보여 준다.
-            string response = request.downloadHandler.text;
-            int colonIndex = response.IndexOf(':');
-            _resultText.text = response.Substring(colonIndex + 1).Trim(' ', '"', ']');
+            _resultText.text = "서버 연결 실패";
+            return;
         }
+
+        // 3. 응답 ["result: 9"]에서 콜론 뒤의 숫자만 꺼내 보여 준다.
+        int colonIndex = response.Body.IndexOf(':');
+        _resultText.text = response.Body.Substring(colonIndex + 1).Trim(' ', '"', ']', '}');
     }
 }

@@ -2802,7 +2802,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f41401cf5305474292a05e136c0b77c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI_Calculate
-  _baseUrl: http://127.0.0.1:8123/calculate
   _number1Input: {fileID: 1214762587}
   _number2Input: {fileID: 1650474214}
   _addButton: {fileID: 675916967}
