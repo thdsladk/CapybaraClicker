@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // 업그레이드의 창구가 되는 싱글톤. 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 레벨이 오르면 저장한 뒤 OnUpgradeChanged로 알린다. 업그레이드 효과로 클릭 파워와 자동 파워를 계산한다.
 public class UpgradeManager : SingletonBehaviour<UpgradeManager>
@@ -8,7 +9,9 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
     [SerializeField] private UpgradeSpecTableSO _specTable;
 
     private readonly Dictionary<UpgradeType, Upgrade> _upgrades = new Dictionary<UpgradeType, Upgrade>();
-    private readonly IUpgradeRepository _repository = new PlayerPrefsUpgradeRepository();
+
+    // PlayerDataManager가 관리하는 통합 저장소. 로그인하지 않았으면 null이다.
+    private IUpgradeRepository _repository;
 
     // 레벨이 바뀐 업그레이드를 알린다.
     public event Action<IReadOnlyUpgrade> OnUpgradeChanged;
@@ -33,6 +36,18 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             throw new InvalidOperationException("UpgradeSpecTableSO가 연결되지 않았습니다.");
         }
 
+        // 로그인한 이메일이 있으면 PlayerDataManager의 통합 저장소를 쓰고, 없으면 경고하고 LoginScene을 연다.
+        string email = AccountManager.Instance != null ? AccountManager.Instance.Email : null;
+        if (email != null)
+        {
+            _repository = PlayerDataManager.Instance.UpgradeRepository;
+        }
+        else
+        {
+            Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다.");
+            SceneManager.LoadScene("LoginScene");
+        }
+
         // 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 겹친 종류를 모은다.
         List<UpgradeType> duplicated = new List<UpgradeType>();
         foreach (UpgradeSpec spec in _specTable.Specs)
@@ -43,8 +58,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
                 continue;
             }
 
-            // 최대 레벨이 나중에 낮아졌어도 시작할 수 있게 불러온 레벨을 0~MaxLevel로 자른다.
-            int level = Mathf.Clamp(_repository.LoadLevel(spec.Type), 0, spec.MaxLevel);
+            // 최대 레벨이 나중에 낮아졌어도 시작할 수 있게 불러온 레벨을 0~MaxLevel로 자른다. 저장소가 없으면 0레벨로 시작한다.
+            int level = _repository != null ? Mathf.Clamp(_repository.LoadLevel(spec.Type), 0, spec.MaxLevel) : 0;
             _upgrades.Add(spec.Type, new Upgrade(spec, level));
         }
 
@@ -81,8 +96,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return false;
         }
 
-        // 오른 레벨을 저장하고 구독자에게 알린다.
-        _repository.SaveLevel(type, upgrade.Level);
+        // 오른 레벨을 저장하고 구독자에게 알린다. 저장소가 없으면 저장하지 않는다.
+        _repository?.SaveLevel(type, upgrade.Level);
         OnUpgradeChanged?.Invoke(upgrade);
         return true;
     }

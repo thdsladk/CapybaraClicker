@@ -1,3 +1,4 @@
+using System;
 using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
@@ -123,8 +124,19 @@ public class UI_Login : MonoBehaviour
         _messageText.text = message;
         Debug.Log(message);
 
-        // 로딩 화면을 보이며 GameScene을 불러온다.
-        LoadGameSceneAsync().Forget();
+        try
+        {
+            await PlayerDataManager.Instance.LoadAsync();
+            // 로딩 화면을 보이며 게임 씬을 불러온다.
+            LoadGameSceneAsync().Forget();
+        }
+        catch (Exception e)
+        {
+            // Todo. 여러 문제로 데이터 불러오기에 실패한다면???
+            // 1. 3번 정도 재시도 한다.
+            // 2. 그래도 실패하면 안내 팝업과 함께 
+        }
+
     }
 
     private async UniTaskVoid LoadGameSceneAsync()

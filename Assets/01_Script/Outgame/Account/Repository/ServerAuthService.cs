@@ -18,10 +18,16 @@ public class ServerAuthService : IAuthService
         ServerResponse response = await ServerApi.PostAsync(LoginPath, json);
 
         // 2. 성공했으면 로그인 성공으로 돌려준다.
-        if (response.IsSuccess) return new AuthResult(true, null);
+        if (response.IsSuccess)
+        {
+            return new AuthResult(true, null);
+        }
 
         // 3. 401이면 비밀번호가 틀린 것으로 본다. 서버는 계정이 없을 때도 401을 주지만, 로그인은 가입에서 이미 있는 이메일임을 확인한 뒤에만 부른다.
-        if (response.StatusCode == WrongPasswordCode) return new AuthResult(false, AuthFailReason.WrongPassword);
+        if (response.StatusCode == WrongPasswordCode)
+        {
+            return new AuthResult(false, AuthFailReason.WrongPassword);
+        }
 
         // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 자세한 이유는 ServerApi가 Console에 남긴다.
         return new AuthResult(false, null);
@@ -34,10 +40,16 @@ public class ServerAuthService : IAuthService
         ServerResponse response = await ServerApi.PostAsync(RegisterPath, json);
 
         // 2. 성공했으면 가입 성공으로 돌려준다.
-        if (response.IsSuccess) return new AuthResult(true, null);
+        if (response.IsSuccess)
+        {
+            return new AuthResult(true, null);
+        }
 
         // 3. 400이면 이미 가입된 이메일이다.
-        if (response.StatusCode == EmailAlreadyExistsCode) return new AuthResult(false, AuthFailReason.EmailAlreadyExists);
+        if (response.StatusCode == EmailAlreadyExistsCode)
+        {
+            return new AuthResult(false, AuthFailReason.EmailAlreadyExists);
+        }
 
         // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 자세한 이유는 ServerApi가 Console에 남긴다.
         return new AuthResult(false, null);
