@@ -70,17 +70,51 @@ public class PlayerDataAutoSaverTests
     }
 
     [Test]
-    public void 변경이_1초마다_이어져도_첫_변경_3초_뒤에_저장한다()
+    public void 변경이_이어지면_마지막_변경_3초_뒤에_저장한다()
     {
-        // 준비 · 실행: 오리처럼 1초마다 바꾸며 3초를 보낸다.
-        for (int i = 0; i < 3; i++)
-        {
-            _autoSaver.MarkChanged(false);
-            _autoSaver.Tick(1f);
-        }
+        // 준비: 2초 간격으로 두 번 바꾼다.
+        _autoSaver.MarkChanged(false);
+        _autoSaver.Tick(2f);
+        _autoSaver.MarkChanged(false);
 
-        // 확인: 변경이 이어져도 저장이 미뤄지지 않는다.
+        // 실행 · 확인: 첫 변경에서 4초가 지나도 마지막 변경에서 2초뿐이면 저장하지 않는다.
+        _autoSaver.Tick(2f);
+        Assert.That(_saveCount, Is.EqualTo(0));
+
+        // 실행 · 확인: 마지막 변경에서 3초가 되면 저장한다.
+        _autoSaver.Tick(1f);
         Assert.That(_saveCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void 변경이_멈추지_않으면_1분마다_한_번씩_저장한다()
+    {
+        // 준비 · 실행 · 확인: 연타처럼 1초마다 바꾸면 59초까지는 저장하지 않는다.
+        ChangeEverySecond(59);
+        Assert.That(_saveCount, Is.EqualTo(0));
+
+        // 실행 · 확인: 1분이 되면 저장한다.
+        ChangeEverySecond(1);
+        Assert.That(_saveCount, Is.EqualTo(1));
+
+        // 실행 · 확인: 저장한 뒤에는 1분을 처음부터 다시 잰다.
+        ChangeEverySecond(59);
+        Assert.That(_saveCount, Is.EqualTo(1));
+        ChangeEverySecond(1);
+        Assert.That(_saveCount, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void 재시도를_기다리는_동안_일반_변경이_이어져도_간격을_지킨다()
+    {
+        // 준비: 첫 저장을 실패시킨다.
+        FailFirstSave();
+
+        // 실행: 1초마다 바꾸며 3초를 보낸다.
+        ChangeEverySecond(3);
+
+        // 확인: 재시도가 미뤄지지 않는다.
+        Assert.That(_saveCount, Is.EqualTo(2));
     }
 
     [Test]
@@ -303,6 +337,16 @@ public class PlayerDataAutoSaverTests
         // 확인: 저장하지 않는다.
         Assert.That(_saveCount, Is.EqualTo(0));
         Assert.That(_autoSaver.HasUnsavedChanges, Is.False);
+    }
+
+    private void ChangeEverySecond(int seconds)
+    {
+        // 1초마다 일반 변경을 알리며 시간을 보낸다.
+        for (int i = 0; i < seconds; i++)
+        {
+            _autoSaver.MarkChanged(false);
+            _autoSaver.Tick(1f);
+        }
     }
 
     private void FailFirstSave()

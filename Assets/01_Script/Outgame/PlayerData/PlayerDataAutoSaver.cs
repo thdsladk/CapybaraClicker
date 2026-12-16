@@ -2,11 +2,14 @@ using System;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-// 플레이어 데이터를 언제 저장할지 정하는 클래스. 바뀐 것을 3초 동안 모아 한 번에 저장하고, 급한 변경은 바로 저장한다. 실패하면 간격을 늘려 다시 시도하고, 끝내 실패하면 OnSaveFailed로 알린다.
+// 플레이어 데이터를 언제 저장할지 정하는 클래스. 마지막 변경에서 3초가 지나면 모아서 저장하고, 변경이 계속 이어져도 1분이 지나면 저장한다. 급한 변경은 바로 저장한다. 실패하면 간격을 늘려 다시 시도하고, 끝내 실패하면 OnSaveFailed로 알린다.
 public class PlayerDataAutoSaver
 {
-    // 첫 변경이 생긴 뒤 저장하기까지 모으는 시간(초).
+    // 마지막 변경이 생긴 뒤 저장하기까지 기다리는 시간(초).
     private const float SaveDelay = 3f;
+
+    // 변경이 멈추지 않을 때 저장을 미룰 수 있는 최대 시간(초). 저장하지 않은 첫 변경부터 잰다.
+    private const float MaxSaveDelay = 60f;
 
     // 저장에 실패한 뒤 다시 시도하는 횟수와 간격(초). N번째 재시도는 N × 간격만큼 기다린다.
     private const int MaxRetryCount = 3;
@@ -25,8 +28,9 @@ public class PlayerDataAutoSaver
     // 멈췄거나 끝내 실패했으면 true. 더는 저장하지 않는다.
     private bool _isStopped;
 
-    // 다음 저장까지 남은 시간(초)과 이어서 실패한 횟수.
+    // 다음 저장까지 남은 시간(초), 저장하지 않은 첫 변경부터 흐른 시간(초), 이어서 실패한 횟수.
     private float _remainingTime;
+    private float _unsavedTime;
     private int _failCount;
 
     // 마지막 재시도까지 실패했음을 한 번 알린다.
@@ -43,13 +47,14 @@ public class PlayerDataAutoSaver
     {
         if (_isStopped) return;
 
-        // 첫 변경일 때만 시간을 새로 잰다. 변경이 계속 이어져도 저장이 미뤄지지 않는다.
-        if (!_isChanged)
-        {
-            _isChanged = true;
-            _remainingTime = SaveDelay;
-        }
+        // 재시도를 기다리는 중이 아니면 바뀔 때마다 3초를 새로 잰다. 재시도는 정해진 간격을 지킨다.
+        bool isWaitingRetry = _failCount > 0 && !_isSaving;
+        if (!isWaitingRetry) _remainingTime = SaveDelay;
 
+        // 저장하지 않은 첫 변경이면 최대 시간도 처음부터 잰다.
+        if (!_isChanged) _unsavedTime = 0f;
+
+        _isChanged = true;
         _isUrgent |= isUrgent;
     }
 
@@ -60,10 +65,11 @@ public class PlayerDataAutoSaver
 
         // 전송 중이면 시간만 재고, 끝난 뒤에 보낸다.
         _remainingTime -= deltaTime;
+        _unsavedTime += deltaTime;
         if (_isSaving) return;
 
-        // 급한 변경은 시간을 기다리지 않는다. 재시도를 기다리는 중이면 간격을 지킨다.
-        bool canSkipDelay = _isUrgent && _failCount == 0;
+        // 급한 변경이거나 최대 시간이 지났으면 더 기다리지 않는다. 재시도를 기다리는 중이면 간격을 지킨다.
+        bool canSkipDelay = _failCount == 0 && (_isUrgent || _unsavedTime >= MaxSaveDelay);
         if (_remainingTime > 0f && !canSkipDelay) return;
 
         SaveAsync(true).Forget();
