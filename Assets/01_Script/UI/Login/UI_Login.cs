@@ -13,6 +13,10 @@ public class UI_Login : MonoBehaviour
     // 씬 불러오기의 진행률은 0.9에서 멈추고 활성화되면 끝나므로, 0.9를 100%로 본다.
     private const float LoadProgressMax = 0.9f;
 
+    // 플레이어 데이터를 불러오는 최대 시도 횟수와, 실패한 뒤 다시 시도하기까지 쉬는 시간(초).
+    private const int MaxDataLoadAttempts = 3;
+    private const float DataLoadRetryDelay = 1f;
+
     [SerializeField] private TMP_InputField _emailInput;
     [SerializeField] private TMP_InputField _passwordInput;
     [SerializeField] private TextMeshProUGUI _messageText;
@@ -83,7 +87,8 @@ public class UI_Login : MonoBehaviour
         _messageText.text = message;
 
         // 불러오는 중이 아니고 두 칸이 모두 맞을 때만 버튼을 켠다. 켜고 끄는 일은 UseCase가 정한다.
-        _loginButton.interactable = !_isLoading && _logInOrRegisterUseCase.CanExecute(_emailInput.text, _passwordInput.text);
+        _loginButton.interactable =
+            !_isLoading && _logInOrRegisterUseCase.CanExecute(_emailInput.text, _passwordInput.text);
     }
 
     private async void OnLoginButtonClicked()
@@ -119,24 +124,43 @@ public class UI_Login : MonoBehaviour
             return;
         }
 
-        // 성공하면 안내 글과 Console에 로그인한 이메일을 남긴다.
-        string message = $"로그인 성공! {AccountManager.Instance.Email}";
-        _messageText.text = message;
-        Debug.Log(message);
+        // 성공하면 Console에 로그인한 이메일을 남긴다.
+        Debug.Log($"로그인 성공! {AccountManager.Instance.Email}");
 
-        try
+        // 플레이어 데이터를 불러온다. 잠깐 끊긴 경우를 넘기도록 실패하면 쉬었다가 정해진 횟수까지 다시 시도한다.
+        bool isDataLoaded = false;
+        for (int attempt = 1; attempt <= MaxDataLoadAttempts && !isDataLoaded; attempt++)
         {
-            await PlayerDataManager.Instance.LoadAsync();
-            // 로딩 화면을 보이며 게임 씬을 불러온다.
-            LoadGameSceneAsync().Forget();
-        }
-        catch (Exception e)
-        {
-            // Todo. 여러 문제로 데이터 불러오기에 실패한다면???
-            // 1. 3번 정도 재시도 한다.
-            // 2. 그래도 실패하면 안내 팝업과 함께 
+            // 두 번째 시도부터는 잠깐 쉬고 시작한다.
+            if (attempt > 1) await UniTask.Delay(TimeSpan.FromSeconds(DataLoadRetryDelay));
+            if (this == null) return;
+
+            _messageText.text = $"데이터를 불러오는 중... ({attempt}/{MaxDataLoadAttempts})";
+            try
+            {
+                await PlayerDataManager.Instance.LoadAsync();
+                isDataLoaded = true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"플레이어 데이터를 불러오지 못했습니다 ({attempt}/{MaxDataLoadAttempts}): {exception.Message}");
+            }
+
+            // 기다리는 동안 화면이 사라졌으면 그릴 곳이 없다.
+            if (this == null) return;
         }
 
+        // 끝내 불러오지 못했으면 잠금을 풀고 안내한다. 빈 데이터로 게임을 시작하면 서버의 기록을 덮어쓰므로 씬을 열지 않는다.
+        if (!isDataLoaded)
+        {
+            _isLoading = false;
+            RefreshInput();
+            _messageText.text = "데이터를 불러오지 못했습니다. 다시 시도해 주세요.";
+            return;
+        }
+
+        // 로딩 화면을 보이며 GameScene을 불러온다.
+        LoadGameSceneAsync().Forget();
     }
 
     private async UniTaskVoid LoadGameSceneAsync()
