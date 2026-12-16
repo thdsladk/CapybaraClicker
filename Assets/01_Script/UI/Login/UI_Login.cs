@@ -25,6 +25,7 @@ public class UI_Login : MonoBehaviour
     [SerializeField] private GameObject _loadingPanel;
     [SerializeField] private Slider _progressSlider;
     [SerializeField] private TextMeshProUGUI _progressText;
+    [SerializeField] private UI_RestartPopup _restartPopup;
 
     private readonly LogInOrRegisterUseCase _logInOrRegisterUseCase = new LogInOrRegisterUseCase();
     private readonly ISpecification<string> _emailSpecification = new EmailSpecification();
@@ -86,6 +87,10 @@ public class UI_Login : MonoBehaviour
 
         _messageText.text = message;
 
+        // 요청하거나 불러오는 동안에는 글자도 고치지 못하게 한다.
+        _emailInput.interactable = !_isLoading;
+        _passwordInput.interactable = !_isLoading;
+
         // 불러오는 중이 아니고 두 칸이 모두 맞을 때만 버튼을 켠다. 켜고 끄는 일은 UseCase가 정한다.
         _loginButton.interactable =
             !_isLoading && _logInOrRegisterUseCase.CanExecute(_emailInput.text, _passwordInput.text);
@@ -99,9 +104,9 @@ public class UI_Login : MonoBehaviour
             return;
         }
 
-        // 요청하는 동안 버튼을 잠근다.
+        // 요청하는 동안 버튼과 입력 칸을 잠근다.
         _isLoading = true;
-        _loginButton.interactable = false;
+        RefreshInput();
 
         // 두 칸의 글자를 UseCase에 넘기고 끝날 때까지 기다린다.
         AuthResult result = await _logInOrRegisterUseCase.Execute(_emailInput.text, _passwordInput.text);
@@ -150,12 +155,11 @@ public class UI_Login : MonoBehaviour
             if (this == null) return;
         }
 
-        // 끝내 불러오지 못했으면 잠금을 풀고 안내한다. 빈 데이터로 게임을 시작하면 서버의 기록을 덮어쓰므로 씬을 열지 않는다.
+        // 끝내 불러오지 못했으면 재시작을 안내한다. 빈 데이터로 게임을 시작하면 서버의 기록을 덮어쓰므로 씬을 열지 않는다.
         if (!isDataLoaded)
         {
-            _isLoading = false;
-            RefreshInput();
-            _messageText.text = "데이터를 불러오지 못했습니다. 다시 시도해 주세요.";
+            _messageText.text = string.Empty;
+            _restartPopup.Open("데이터를 불러오지 못했습니다.\n게임을 다시 시작해 주세요.");
             return;
         }
 

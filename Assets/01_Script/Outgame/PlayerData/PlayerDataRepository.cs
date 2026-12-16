@@ -3,10 +3,14 @@ using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 using UnityEngine;
 
+// 재화와 업그레이드 레벨을 한 데이터로 들고 서버와 주고받는 저장소. 값이 바뀌면 OnChanged로 알리고, 언제 보낼지는 PlayerDataAutoSaver가 정한다.
 public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
 {
     // 캐싱하고 있는 플레이어 데이터
     private PlayerData _data = new PlayerData();
+
+    // 값이 바뀌었음을 알린다. 바로 저장해야 하는 변경이면 true를 넘긴다.
+    public event Action<bool> OnChanged;
 
     // 서버 로드 / 세이브
     public async UniTask LoadAsync()
@@ -25,19 +29,15 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
         }
     }
 
-    public async UniTask SaveAsync()
+    // 지금 데이터를 서버로 보내고 성공했는지 돌려준다.
+    public async UniTask<bool> SaveAsync()
     {
         // Dictionary까지 JSON으로 바꾼다. 예: {"currencies":{"Gold":123.0},"upgrades":{"ClickFlat":2}}
         string json = JsonConvert.SerializeObject(_data);
         ServerResponse response = await ServerApi.PostAsync("/player", json);
-        if (response.IsSuccess)
-        {
-            Debug.Log("서버 저장 완료");
-        }
-        else
-        {
-            Debug.Log("서버 저장 실패");
-        }
+        Debug.Log(response.IsSuccess ? "서버 저장 완료" : "서버 저장 실패");
+
+        return response.IsSuccess;
     }
 
     // 재화 저장/불러오기
@@ -45,11 +45,10 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
 
     public void Save(Currency balance)
     {
-        Debug.Log("저장");
-
         _data.currencies[balance.Type] = balance.Amount;
 
-        SaveAsync().Forget();
+        // 젬 같은 하드 커런시는 바로 저장하도록 알린다.
+        OnChanged?.Invoke(balance.Type.IsHardCurrency());
     }
 
     public Currency Load(CurrencyType type)
@@ -67,7 +66,7 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
     {
         _data.upgrades[type] = level;
 
-        SaveAsync().Forget();
+        OnChanged?.Invoke(false);
     }
 
     public int LoadLevel(UpgradeType type)
