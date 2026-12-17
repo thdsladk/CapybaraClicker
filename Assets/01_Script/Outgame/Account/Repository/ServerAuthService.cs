@@ -17,10 +17,10 @@ public class ServerAuthService : IAuthService
         string json = JsonUtility.ToJson(new AccountRequestDTO(account.Email, account.Password));
         ServerResponse response = await ServerApi.PostAsync(LoginPath, json);
 
-        // 2. 성공했으면 로그인 성공으로 돌려준다.
+        // 2. 성공했으면 서버가 준 이메일과 토큰을 담아 로그인 성공으로 돌려준다.
         if (response.IsSuccess)
         {
-            return new AuthResult(true, null);
+            return CreateSuccessResult(response);
         }
 
         // 3. 401이면 비밀번호가 틀린 것으로 본다. 서버는 계정이 없을 때도 401을 주지만, 로그인은 가입에서 이미 있는 이메일임을 확인한 뒤에만 부른다.
@@ -29,7 +29,7 @@ public class ServerAuthService : IAuthService
             return new AuthResult(false, AuthFailReason.WrongPassword);
         }
 
-        // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 자세한 이유는 ServerApi가 Console에 남긴다.
+        // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 실패 응답은 본문이 비어 있을 수 있어 읽지 않는다. 자세한 이유는 ServerApi가 Console에 남긴다.
         return new AuthResult(false, null);
     }
 
@@ -39,10 +39,10 @@ public class ServerAuthService : IAuthService
         string json = JsonUtility.ToJson(new AccountRequestDTO(account.Email, account.Password));
         ServerResponse response = await ServerApi.PostAsync(RegisterPath, json);
 
-        // 2. 성공했으면 가입 성공으로 돌려준다.
+        // 2. 성공했으면 서버가 준 이메일과 토큰을 담아 가입 성공으로 돌려준다.
         if (response.IsSuccess)
         {
-            return new AuthResult(true, null);
+            return CreateSuccessResult(response);
         }
 
         // 3. 400이면 이미 가입된 이메일이다.
@@ -51,8 +51,21 @@ public class ServerAuthService : IAuthService
             return new AuthResult(false, AuthFailReason.EmailAlreadyExists);
         }
 
-        // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 자세한 이유는 ServerApi가 Console에 남긴다.
+        // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 실패 응답은 본문이 비어 있을 수 있어 읽지 않는다. 자세한 이유는 ServerApi가 Console에 남긴다.
         return new AuthResult(false, null);
+    }
+
+    private static AuthResult CreateSuccessResult(ServerResponse response)
+    {
+        // 성공 응답의 {"email":..., "access_token":...}을 읽는다. 토큰이 없으면 데이터를 불러올 수 없으므로 실패로 본다.
+        LoginResponse loginResponse = JsonUtility.FromJson<LoginResponse>(response.Body);
+        if (loginResponse == null || string.IsNullOrEmpty(loginResponse.access_token))
+        {
+            Debug.LogError($"서버의 로그인 응답에 토큰이 없습니다: {response.Body}");
+            return new AuthResult(false, null);
+        }
+
+        return new AuthResult(true, null, loginResponse.email, loginResponse.access_token);
     }
 
     public void LogOut()

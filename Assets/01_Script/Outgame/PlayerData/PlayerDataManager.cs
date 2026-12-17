@@ -57,7 +57,8 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     public async UniTask LoadAsync()
     {
         // 저장소를 만들어 불러온다. 실패하면 예외가 나가 아래는 실행되지 않는다.
-        PlayerDataRepository repository = new PlayerDataRepository();
+        string token = AccountManager.Instance.AccessToken;
+        PlayerDataRepository repository = new PlayerDataRepository(token);
         await repository.LoadAsync();
 
         // 불러온 뒤부터 바뀌는 값을 자동으로 저장한다.
@@ -93,7 +94,8 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     private async UniTaskVoid QuitAfterSaveAsync()
     {
         // 저장이 끝나거나 최대 시간이 지날 때까지 기다린 뒤 다시 끈다.
-        await UniTask.WhenAny(_autoSaver.FlushAsync(), UniTask.Delay(TimeSpan.FromSeconds(QuitSaveTimeout), ignoreTimeScale: true));
+        await UniTask.WhenAny(_autoSaver.FlushAsync(),
+            UniTask.Delay(TimeSpan.FromSeconds(QuitSaveTimeout), ignoreTimeScale: true));
         _canQuit = true;
         Application.Quit();
     }

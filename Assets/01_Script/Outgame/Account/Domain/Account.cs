@@ -7,6 +7,7 @@ public sealed class Account
     private static readonly PasswordSpecification PasswordSpec = new PasswordSpecification();
 
     public string Email { get; }
+    public string AccessToken { get; }
 
     public string Password { get; }
 

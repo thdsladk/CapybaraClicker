@@ -14,7 +14,7 @@ public static class ServerApi
     // UniTask란 기존  C# Task를 좀 더 유니티에 맞게 개조한 외부 라이브러리
     // - 클래스 대신 구조체를 씀으로써 매번 메모리 힙 할당 X
     // - 유니티 이벤트 사이클에 맞춘 여러 추가 비동기 함수들이 있음 
-    public static async UniTask<ServerResponse> GetAsync(string path)
+    public static async UniTask<ServerResponse> GetAsync(string path, string token = null)
     {
         // 1. 주소와 경로를 합쳐 GET 요청을 만든다. 예: /tables/attendance_reward
         using UnityWebRequest request = UnityWebRequest.Get(BaseUrl + path);
@@ -23,6 +23,11 @@ public static class ServerApi
         try
         {
             // 2. 요청을 보내고 응답을 기다린다. UniTask로 기다리면 연결 실패와 400·500 응답이 예외로 온다.
+            if (!string.IsNullOrEmpty(token))
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + token);
+            }
+
             await request.SendWebRequest().ToUniTask();
         }
         catch (UnityWebRequestException exception)
@@ -36,7 +41,7 @@ public static class ServerApi
         return new ServerResponse(request.responseCode, request.downloadHandler.text);
     }
 
-    public async static UniTask<ServerResponse> PostAsync(string path, string json)
+    public async static UniTask<ServerResponse> PostAsync(string path, string json, string token = null)
     {
         // 1. 주소와 경로를 합쳐 GET 요청을 만든다. 예: /tables/attendance_reward
         using UnityWebRequest request = UnityWebRequest.Post(BaseUrl + path, json, "application/json");
@@ -45,6 +50,11 @@ public static class ServerApi
         try
         {
             // 2. 요청을 보내고 응답을 기다린다. UniTask로 기다리면 연결 실패와 400·500 응답이 예외로 온다.
+            if (!string.IsNullOrEmpty(token))
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + token);
+            }
+
             await request.SendWebRequest().ToUniTask();
         }
         catch (UnityWebRequestException exception)

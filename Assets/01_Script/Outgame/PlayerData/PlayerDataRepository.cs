@@ -8,19 +8,31 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
 {
     // 캐싱하고 있는 플레이어 데이터
     private PlayerData _data = new PlayerData();
+    private string _token;
 
     // 값이 바뀌었음을 알린다. 바로 저장해야 하는 변경이면 true를 넘긴다.
     public event Action<bool> OnChanged;
 
+    public PlayerDataRepository(string token = null)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            _token = "";
+        }
+
+        _token = token;
+    }
+
     // 서버 로드 / 세이브
     public async UniTask LoadAsync()
     {
-        ServerResponse response = await ServerApi.GetAsync("/player");
+        ServerResponse response = await ServerApi.GetAsync("/player", _token);
 
         if (response.IsSuccess)
         {
             // JsonUtility는 Dictionary를 읽지 못하므로 Newtonsoft로 읽는다. 본문이 비어 있으면 null이 나오므로, 예외를 던져 불러오기 실패로 알린다.
-            _data = JsonConvert.DeserializeObject<PlayerData>(response.Body) ?? throw new Exception("서버가 보낸 플레이어 데이터가 비어 있습니다.");
+            _data = JsonConvert.DeserializeObject<PlayerData>(response.Body) ??
+                    throw new Exception("서버가 보낸 플레이어 데이터가 비어 있습니다.");
         }
         else
         {
@@ -34,7 +46,7 @@ public class PlayerDataRepository : ICurrencyRepository, IUpgradeRepository
     {
         // Dictionary까지 JSON으로 바꾼다. 예: {"currencies":{"Gold":123.0},"upgrades":{"ClickFlat":2}}
         string json = JsonConvert.SerializeObject(_data);
-        ServerResponse response = await ServerApi.PostAsync("/player", json);
+        ServerResponse response = await ServerApi.PostAsync("/player", json, _token);
         Debug.Log(response.IsSuccess ? "서버 저장 완료" : "서버 저장 실패");
 
         return response.IsSuccess;
