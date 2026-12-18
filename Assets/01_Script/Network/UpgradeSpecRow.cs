@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Supabase.Postgrest.Attributes;
 using Supabase.Postgrest.Models;
 
@@ -31,21 +29,19 @@ public class UpgradeSpecRow : BaseModel
     [Column("max_level")]
     public int MaxLevel { get; set; }
 
-    // 게임이 쓰는 기획 값(UpgradeSpec)으로 바꾼다. 종류나 재화 이름이 틀리면 ArgumentException을 던진다.
-    public UpgradeSpec ToSpec()
+    // 게임 서버가 보낸 값과 같은 DTO로 바꿔, 같은 검사(UpgradeSpecDTO.ToSpec)를 거치게 한다.
+    public UpgradeSpecDTO ToDTO()
     {
-        return new UpgradeSpec(ParseName<UpgradeType>(Type), DisplayName, DescriptionFormat,
-            ParseName<CurrencyType>(CostCurrencyType), BaseCost, CostGrowthRate, EffectPerLevel, MaxLevel);
-    }
-
-    // 이름이 정확히 같은 값만 받는다. 숫자, 대소문자가 다른 이름, 개수를 뜻하는 Count는 받지 않는다.
-    private static T ParseName<T>(string name) where T : struct, Enum
-    {
-        if (name == null || name == "Count" || !Enum.GetNames(typeof(T)).Contains(name))
+        return new UpgradeSpecDTO
         {
-            throw new ArgumentException($"모르는 {typeof(T).Name} 이름입니다: {name}");
-        }
-
-        return Enum.Parse<T>(name);
+            type = Type,
+            display_name = DisplayName,
+            description_format = DescriptionFormat,
+            cost_currency_type = CostCurrencyType,
+            base_cost = BaseCost,
+            cost_growth_rate = CostGrowthRate,
+            effect_per_level = EffectPerLevel,
+            max_level = MaxLevel,
+        };
     }
 }
