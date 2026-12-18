@@ -126,8 +126,8 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
                 return rows.Models.Select(row => row.ToDTO()).ToList();
 
             case BackendType.Server:
-                // 게임 서버가 CSV를 읽어 보내는 JSON을 받는다.
-                ServerResponse response = await ServerApi.GetAsync(RewardTablePath);
+                // 게임 서버가 attendance_rewards를 읽어 보내는 JSON을 받는다. 서버는 로그인한 사용자의 토큰으로 테이블을 읽는다.
+                ServerResponse response = await ServerApi.GetAsync(RewardTablePath, AccountManager.Instance.AccessToken);
                 if (!response.IsSuccess)
                 {
                     throw new Exception($"게임 서버 응답 코드 {response.StatusCode}");
