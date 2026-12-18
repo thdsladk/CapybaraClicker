@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using Supabase.Postgrest.Responses;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 출석의 창구가 되는 싱글톤. 보상 테이블은 서버에서 받고(받지 못하면 SO의 값), 판정과 기록은 출석 서비스에 맡긴다. 서비스가 돌려준 스냅샷을 들고 있다가 바뀌면 OnAttendanceChanged로 알린다.
+// 출석의 창구가 되는 싱글톤. 보상 테이블은 로그인한 방식(Supabase·게임 서버)에서 받고(로컬이거나 받지 못하면 SO의 값), 판정과 기록은 출석 서비스에 맡긴다. 서비스가 돌려준 스냅샷을 들고 있다가 바뀌면 OnAttendanceChanged로 알린다.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
-    // 서버의 출석 보상 테이블 경로.
+    // 게임 서버의 출석 보상 테이블 경로.
     private const string RewardTablePath = "/tables/attendance_reward";
 
     [SerializeField] private AttendanceRewardTableSO _rewardTable;
@@ -89,26 +90,22 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
     private async UniTask CreateServiceAsync(string email)
     {
-        // 1. 서버에 출석 보상 테이블을 요청한다. 받지 못하면 SO의 보상을 그대로 쓴다.
+        // 1. 로그인한 방식의 출석 보상 테이블을 받는다. 로컬이면 받을 곳이 없어 SO의 보상을 그대로 쓴다.
         IReadOnlyList<Currency> rewards = _fallbackRewards;
-        ServerResponse response = await ServerApi.GetAsync(RewardTablePath);
-
-        // 2. 받았으면 JSON을 DTO로 읽고, 일차 순서로 놓아 재화로 바꾼다. 깨진 JSON, 빈 목록, 개수·종류·수량이 틀린 값은 ArgumentException 계열 예외로 온다.
-        if (response.IsSuccess)
+        try
         {
-            try
+            List<AttendanceRewardDTO> received = await LoadRewardsAsync();
+
+            // 2. 받았으면 일차 순서로 놓아 재화로 바꾼다. 빈 목록, 개수·종류·수량이 틀린 값은 ArgumentException 계열 예외로 온다.
+            if (received != null)
             {
-                AttendanceRewardTableDTO table = JsonUtility.FromJson<AttendanceRewardTableDTO>(response.Body);
-                rewards = AttendanceRewardTable.ToCurrencies(table?.rewards?.OrderBy(reward => reward.day).ToList());
-            }
-            catch (ArgumentException exception)
-            {
-                Debug.LogWarning($"서버의 출석 보상 테이블을 읽지 못해 SO의 값을 씁니다: {exception.Message}");
+                rewards = AttendanceRewardTable.ToCurrencies(received.OrderBy(reward => reward.day).ToList());
             }
         }
-        else
+        catch (Exception exception)
         {
-            Debug.LogWarning($"출석 보상 테이블을 받지 못해 SO의 값을 씁니다: {response.StatusCode}");
+            // 받지 못하거나 읽지 못하면 SO의 보상을 그대로 쓴다.
+            Debug.LogWarning($"출석 보상 테이블을 받지 못해 SO의 값을 씁니다: {exception.Message}");
         }
 
         // 3. 기다리는 동안 매니저가 사라졌으면 만들지 않는다.
@@ -116,5 +113,30 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
         // 4. 그 계정의 저장소와 기기 시각으로 판정하는 서비스를 만든다. 서버가 판정하게 되면 여기만 바꾼다.
         _service = new LocalAttendanceService(new PlayerPrefsAttendanceRepository(email), rewards, () => DateTime.Now);
+    }
+
+    // 로그인한 방식에 맞는 곳에서 출석 보상 목록을 받는다. 로컬이면 받을 곳이 없어 null을 돌려준다. 받지 못하면 예외를 던진다.
+    private static async UniTask<List<AttendanceRewardDTO>> LoadRewardsAsync()
+    {
+        switch (AccountManager.Instance.BackendType)
+        {
+            case BackendType.Supabase:
+                // Supabase의 attendance_rewards 테이블을 읽는다. 권한이 없거나 연결이 끊기면 SDK가 예외를 던진다.
+                ModeledResponse<AttendanceRewardRow> rows = await SupabaseManager.Instance.Client.From<AttendanceRewardRow>().Get();
+                return rows.Models.Select(row => row.ToDTO()).ToList();
+
+            case BackendType.Server:
+                // 게임 서버가 CSV를 읽어 보내는 JSON을 받는다.
+                ServerResponse response = await ServerApi.GetAsync(RewardTablePath);
+                if (!response.IsSuccess)
+                {
+                    throw new Exception($"게임 서버 응답 코드 {response.StatusCode}");
+                }
+
+                return JsonUtility.FromJson<AttendanceRewardTableDTO>(response.Body)?.rewards;
+
+            default:
+                return null;
+        }
     }
 }
