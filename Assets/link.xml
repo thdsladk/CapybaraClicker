@@ -11,5 +11,6 @@
     <!-- SDK가 속성(Table, PrimaryKey, Column)을 읽어 JSON으로 바꾸는 테이블 모델들 -->
     <type fullname="PlayerDataRow" preserve="all" />
     <type fullname="AttendanceRewardRow" preserve="all" />
+    <type fullname="UpgradeSpecRow" preserve="all" />
   </assembly>
 </linker>

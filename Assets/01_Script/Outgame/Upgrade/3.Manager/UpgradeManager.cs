@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Cysharp.Threading.Tasks;
+using Supabase.Postgrest.Responses;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 업그레이드의 창구가 되는 싱글톤. 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 레벨이 오르면 저장한 뒤 OnUpgradeChanged로 알린다. 업그레이드 효과로 클릭 파워와 자동 파워를 계산한다.
+// 업그레이드의 창구가 되는 싱글톤. Supabase로 로그인했으면 upgrade_specs 테이블의 기획 값을, 아니거나 받지 못하면 SO의 값을 쓴다. 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 레벨이 오르면 저장한 뒤 OnUpgradeChanged로 알린다. 업그레이드 효과로 클릭 파워와 자동 파워를 계산한다.
 public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 {
     [SerializeField] private UpgradeSpecTableSO _specTable;
 
-    private readonly Dictionary<UpgradeType, Upgrade> _upgrades = new Dictionary<UpgradeType, Upgrade>();
+    private Dictionary<UpgradeType, Upgrade> _upgrades;
 
     // PlayerDataManager가 관리하는 통합 저장소. 로그인하지 않았으면 null이다.
     private IUpgradeRepository _repository;
@@ -48,11 +51,25 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             SceneManager.LoadScene("LoginScene");
         }
 
-        // 테이블의 줄마다 저장된 레벨로 Upgrade를 만들고, 겹친 종류를 모은다.
-        List<UpgradeType> duplicated = new List<UpgradeType>();
-        foreach (UpgradeSpec spec in _specTable.Specs)
+        // SO의 기획 값으로 먼저 만든다.
+        _upgrades = CreateUpgrades(_specTable.Specs);
+
+        // Supabase로 로그인했으면 upgrade_specs 테이블의 기획 값을 받아 바꾼다.
+        if (AccountManager.Instance != null && AccountManager.Instance.BackendType == BackendType.Supabase)
         {
-            if (_upgrades.ContainsKey(spec.Type))
+            LoadSupabaseSpecsAsync().Forget();
+        }
+    }
+
+    // 기획 값 줄마다 저장된 레벨로 Upgrade를 만든다. 다섯 종류가 한 번씩 있지 않으면 InvalidOperationException을 던진다.
+    private Dictionary<UpgradeType, Upgrade> CreateUpgrades(IEnumerable<UpgradeSpec> specs)
+    {
+        // 줄마다 Upgrade를 만들고, 겹친 종류를 모은다.
+        Dictionary<UpgradeType, Upgrade> upgrades = new Dictionary<UpgradeType, Upgrade>();
+        List<UpgradeType> duplicated = new List<UpgradeType>();
+        foreach (UpgradeSpec spec in specs)
+        {
+            if (upgrades.ContainsKey(spec.Type))
             {
                 duplicated.Add(spec.Type);
                 continue;
@@ -60,14 +77,14 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
             // 최대 레벨이 나중에 낮아졌어도 시작할 수 있게 불러온 레벨을 0~MaxLevel로 자른다. 저장소가 없으면 0레벨로 시작한다.
             int level = _repository != null ? Mathf.Clamp(_repository.LoadLevel(spec.Type), 0, spec.MaxLevel) : 0;
-            _upgrades.Add(spec.Type, new Upgrade(spec, level));
+            upgrades.Add(spec.Type, new Upgrade(spec, level));
         }
 
         // 테이블에 없는 종류를 모은다.
         List<UpgradeType> missing = new List<UpgradeType>();
         foreach (UpgradeType type in Enum.GetValues(typeof(UpgradeType)))
         {
-            if (!_upgrades.ContainsKey(type))
+            if (!upgrades.ContainsKey(type))
             {
                 missing.Add(type);
             }
@@ -77,7 +94,34 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
         if (duplicated.Count > 0 || missing.Count > 0)
         {
             throw new InvalidOperationException(
-                $"UpgradeSpecTable에 업그레이드 종류가 한 번씩 있어야 합니다. 빠짐: [{string.Join(", ", missing)}], 겹침: [{string.Join(", ", duplicated)}]");
+                $"업그레이드 기획 값에 종류가 한 번씩 있어야 합니다. 빠짐: [{string.Join(", ", missing)}], 겹침: [{string.Join(", ", duplicated)}]");
+        }
+
+        return upgrades;
+    }
+
+    private async UniTaskVoid LoadSupabaseSpecsAsync()
+    {
+        // 1. upgrade_specs 테이블을 읽어 Upgrade를 다시 만든다. 받지 못하거나 값이 잘못되면 SO의 값을 그대로 쓴다.
+        Dictionary<UpgradeType, Upgrade> upgrades;
+        try
+        {
+            ModeledResponse<UpgradeSpecRow> rows = await SupabaseManager.Instance.Client.From<UpgradeSpecRow>().Get();
+            if (this == null) return;
+
+            upgrades = CreateUpgrades(rows.Models.Select(row => row.ToSpec()));
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"업그레이드 기획 값을 받지 못해 SO의 값을 씁니다: {exception.Message}");
+            return;
+        }
+
+        // 2. 바꾸고, 화면이 새 기획 값으로 다시 그리도록 종류마다 알린다.
+        _upgrades = upgrades;
+        foreach (Upgrade upgrade in _upgrades.Values)
+        {
+            OnUpgradeChanged?.Invoke(upgrade);
         }
     }
 

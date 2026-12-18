@@ -24,4 +24,23 @@ public class UpgradeSpec
     public double CostGrowthRate => _costGrowthRate;
     public double EffectPerLevel => _effectPerLevel;
     public int MaxLevel => _maxLevel;
+
+    // Unity가 SO 에셋을 읽을 때 쓰는 빈 생성자.
+    public UpgradeSpec()
+    {
+    }
+
+    // 서버 테이블처럼 코드에서 기획 값을 만들 때 쓴다.
+    public UpgradeSpec(UpgradeType type, string displayName, string descriptionFormat, CurrencyType costCurrencyType,
+        double baseCost, double costGrowthRate, double effectPerLevel, int maxLevel)
+    {
+        _type = type;
+        _displayName = displayName;
+        _descriptionFormat = descriptionFormat;
+        _costCurrencyType = costCurrencyType;
+        _baseCost = baseCost;
+        _costGrowthRate = costGrowthRate;
+        _effectPerLevel = effectPerLevel;
+        _maxLevel = maxLevel;
+    }
 }
