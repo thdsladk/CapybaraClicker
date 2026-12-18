@@ -56,9 +56,17 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 
     public async UniTask LoadAsync()
     {
-        // 저장소를 만들어 불러온다. 실패하면 예외가 나가 아래는 실행되지 않는다.
-        string token = AccountManager.Instance.AccessToken;
-        PlayerDataRepository repository = new PlayerDataRepository(token);
+        // 로그인한 방식과 같은 곳에 저장하는 저장소를 만든다.
+        AccountManager account = AccountManager.Instance;
+        PlayerDataRepository repository = account.BackendType switch
+        {
+            BackendType.Local => new LocalPlayerDataRepository(account.Email),
+            BackendType.Supabase => new SupabasePlayerDataRepository(),
+            BackendType.Server => new ServerPlayerDataRepository(account.AccessToken),
+            _ => throw new InvalidOperationException($"알 수 없는 BackendType입니다: {account.BackendType}")
+        };
+
+        // 불러온다. 실패하면 예외가 나가 아래는 실행되지 않는다.
         await repository.LoadAsync();
 
         // 불러온 뒤부터 바뀌는 값을 자동으로 저장한다.

@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14753d99be92eaa49bfe0127b0395ef4, type: 3}
+  m_Name: SupabaseSettings
+  m_EditorClassIdentifier: Assembly-CSharp::SupabaseSettingsSO
+  _url: https://xjizisvrmtuvakitnmdl.supabase.co
+  _publishableKey: sb_publishable_8Q-_qAW20v4f-bbe0nXxug_JvAepQJS

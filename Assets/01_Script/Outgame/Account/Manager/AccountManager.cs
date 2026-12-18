@@ -1,10 +1,16 @@
+using System;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 public class AccountManager : SingletonBehaviour<AccountManager>
 {
+    // 로그인과 데이터 저장을 어디에서 할지. PlayerDataManager도 이 값을 보고 저장소를 고른다.
+    [SerializeField] private BackendType _backendType = BackendType.Server;
+
     // 가입과 로그인을 맡는 인증 서비스.
     private IAuthService _authService;
+
+    public BackendType BackendType => _backendType;
 
     // 로그인한 계정의 이메일. 로그인 전에는 null이다.
     public string Email { get; private set; }
@@ -20,8 +26,14 @@ public class AccountManager : SingletonBehaviour<AccountManager>
         // 씬이 바뀌어도 파괴되지 않게 한다.
         DontDestroyOnLoad(gameObject);
 
-        // 게임 서버에 가입·로그인을 요청하는 인증 서비스를 만든다.
-        _authService = new ServerAuthService();
+        // 고른 방식에 맞는 인증 서비스를 만든다.
+        _authService = _backendType switch
+        {
+            BackendType.Local => new LocalAuthService(),
+            BackendType.Supabase => new SupabaseAuthService(),
+            BackendType.Server => new ServerAuthService(),
+            _ => throw new InvalidOperationException($"알 수 없는 BackendType입니다: {_backendType}")
+        };
     }
 
     public async UniTask<AuthResult> LogIn(Account account)

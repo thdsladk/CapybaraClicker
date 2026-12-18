@@ -16,7 +16,7 @@ public class PlayerDataRepositoryTests
         // PlayerDataManager처럼 저장소의 변경을 자동 저장에 잇는다. 서버에는 보내지 않는다.
         _saveCount = 0;
         _savedLevel = 0;
-        _repository = new PlayerDataRepository();
+        _repository = new ServerPlayerDataRepository();
         _autoSaver = new PlayerDataAutoSaver(() =>
         {
             _saveCount++;
