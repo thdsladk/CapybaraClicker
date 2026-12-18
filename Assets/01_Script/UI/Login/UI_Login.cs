@@ -124,6 +124,7 @@ public class UI_Login : MonoBehaviour
                 AuthFailReason.EmailAlreadyExists => "이미 가입된 이메일입니다.",
                 AuthFailReason.AccountNotFound => "가입되지 않은 계정입니다.",
                 AuthFailReason.WrongPassword => "비밀번호가 맞지 않습니다.",
+                AuthFailReason.ServerUnreachable => "서버에 연결할 수 없습니다.\n잠시 뒤 다시 시도해 주세요.",
                 _ => "로그인에 실패했습니다."
             };
             return;

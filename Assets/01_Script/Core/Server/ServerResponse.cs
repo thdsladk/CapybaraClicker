@@ -7,6 +7,9 @@ public class ServerResponse
     // 200번대 상태 코드면 성공이다.
     public bool IsSuccess => 200 <= StatusCode && StatusCode < 300;
 
+    // 서버에 닿지 못했다(서버가 꺼짐, 주소가 틀림, 시간 초과). 서버가 400·500으로 답한 실패와 구별한다.
+    public bool IsUnreachable => StatusCode == 0;
+
     public ServerResponse(long statusCode, string body)
     {
         StatusCode = statusCode;

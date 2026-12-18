@@ -23,13 +23,19 @@ public class ServerAuthService : IAuthService
             return CreateSuccessResult(response);
         }
 
-        // 3. 401이면 비밀번호가 틀린 것으로 본다. 서버는 계정이 없을 때도 401을 주지만, 로그인은 가입에서 이미 있는 이메일임을 확인한 뒤에만 부른다.
+        // 3. 서버에 닿지 못했으면 연결할 수 없다고 알린다.
+        if (response.IsUnreachable)
+        {
+            return new AuthResult(false, AuthFailReason.ServerUnreachable);
+        }
+
+        // 4. 401이면 비밀번호가 틀린 것으로 본다. 서버는 계정이 없을 때도 401을 주지만, 로그인은 가입에서 이미 있는 이메일임을 확인한 뒤에만 부른다.
         if (response.StatusCode == WrongPasswordCode)
         {
             return new AuthResult(false, AuthFailReason.WrongPassword);
         }
 
-        // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 실패 응답은 본문이 비어 있을 수 있어 읽지 않는다. 자세한 이유는 ServerApi가 Console에 남긴다.
+        // 5. 그 밖의 오류는 이유 없이 실패로 돌려준다. 실패 응답은 본문이 비어 있을 수 있어 읽지 않는다. 자세한 이유는 ServerApi가 Console에 남긴다.
         return new AuthResult(false, null);
     }
 
@@ -45,13 +51,19 @@ public class ServerAuthService : IAuthService
             return CreateSuccessResult(response);
         }
 
-        // 3. 400이면 이미 가입된 이메일이다.
+        // 3. 서버에 닿지 못했으면 연결할 수 없다고 알린다.
+        if (response.IsUnreachable)
+        {
+            return new AuthResult(false, AuthFailReason.ServerUnreachable);
+        }
+
+        // 4. 400이면 이미 가입된 이메일이다.
         if (response.StatusCode == EmailAlreadyExistsCode)
         {
             return new AuthResult(false, AuthFailReason.EmailAlreadyExists);
         }
 
-        // 4. 연결 실패나 그 밖의 오류는 이유 없이 실패로 돌려준다. 실패 응답은 본문이 비어 있을 수 있어 읽지 않는다. 자세한 이유는 ServerApi가 Console에 남긴다.
+        // 5. 그 밖의 오류는 이유 없이 실패로 돌려준다. 실패 응답은 본문이 비어 있을 수 있어 읽지 않는다. 자세한 이유는 ServerApi가 Console에 남긴다.
         return new AuthResult(false, null);
     }
 

@@ -32,9 +32,12 @@ public static class ServerApi
         }
         catch (UnityWebRequestException exception)
         {
-            // 3. 실패했으면 이유를 남기고, 상태 코드와 서버가 보낸 본문을 실패 응답으로 돌려준다.
-            Debug.LogError($"서버 요청에 실패했습니다: {path}, {exception.Result}, {exception.Error}");
-            return new ServerResponse(exception.ResponseCode, exception.Text);
+            // 3. 실패했으면 서버에 닿지 못했는지, 서버가 거절했는지 나눠 남기고, 상태 코드와 서버가 보낸 본문을 실패 응답으로 돌려준다.
+            ServerResponse failed = new ServerResponse(exception.ResponseCode, exception.Text);
+            Debug.LogError(failed.IsUnreachable
+                ? $"서버에 연결할 수 없습니다: {path}, {exception.Error}"
+                : $"서버 요청에 실패했습니다: {path}, {exception.Result}, {exception.Error}");
+            return failed;
         }
 
         // 4. 성공했으면 상태 코드와 본문을 돌려준다.
@@ -59,9 +62,12 @@ public static class ServerApi
         }
         catch (UnityWebRequestException exception)
         {
-            // 3. 실패했으면 이유를 남기고, 상태 코드와 서버가 보낸 본문을 실패 응답으로 돌려준다.
-            Debug.LogError($"서버 요청에 실패했습니다: {path}, {exception.Result}, {exception.Error}");
-            return new ServerResponse(exception.ResponseCode, exception.Text);
+            // 3. 실패했으면 서버에 닿지 못했는지, 서버가 거절했는지 나눠 남기고, 상태 코드와 서버가 보낸 본문을 실패 응답으로 돌려준다.
+            ServerResponse failed = new ServerResponse(exception.ResponseCode, exception.Text);
+            Debug.LogError(failed.IsUnreachable
+                ? $"서버에 연결할 수 없습니다: {path}, {exception.Error}"
+                : $"서버 요청에 실패했습니다: {path}, {exception.Result}, {exception.Error}");
+            return failed;
         }
 
         // 4. 성공했으면 상태 코드와 본문을 돌려준다.

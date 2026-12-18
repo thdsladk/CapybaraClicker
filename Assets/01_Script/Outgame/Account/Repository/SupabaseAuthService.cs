@@ -31,7 +31,14 @@ public class SupabaseAuthService : IAuthService
                 return new AuthResult(false, AuthFailReason.WrongPassword);
             }
 
-            // 4. 연결 실패나 그 밖의 오류는 Console에 남기고 이유 없이 실패로 돌려준다.
+            // 4. Supabase에 닿지 못했으면 연결할 수 없다고 알린다.
+            if (exception is GotrueException { Reason: FailureHint.Reason.Offline })
+            {
+                Debug.LogError($"Supabase에 연결할 수 없습니다: {exception.Message}");
+                return new AuthResult(false, AuthFailReason.ServerUnreachable);
+            }
+
+            // 5. 그 밖의 오류는 Console에 남기고 이유 없이 실패로 돌려준다.
             Debug.LogError($"Supabase 로그인에 실패했습니다: {exception.Message}");
             return new AuthResult(false, null);
         }
@@ -56,7 +63,14 @@ public class SupabaseAuthService : IAuthService
                 return new AuthResult(false, AuthFailReason.EmailAlreadyExists);
             }
 
-            // 4. 연결 실패나 그 밖의 오류는 Console에 남기고 이유 없이 실패로 돌려준다.
+            // 4. Supabase에 닿지 못했으면 연결할 수 없다고 알린다.
+            if (exception is GotrueException { Reason: FailureHint.Reason.Offline })
+            {
+                Debug.LogError($"Supabase에 연결할 수 없습니다: {exception.Message}");
+                return new AuthResult(false, AuthFailReason.ServerUnreachable);
+            }
+
+            // 5. 그 밖의 오류는 Console에 남기고 이유 없이 실패로 돌려준다.
             Debug.LogError($"Supabase 가입에 실패했습니다: {exception.Message}");
             return new AuthResult(false, null);
         }
